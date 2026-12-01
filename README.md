@@ -45,9 +45,6 @@ Agent editing starts paused. To take back control at any time, click **Pause** i
 | Amalgamation | Mage stomp | Mage run — forward lean |
 | --- | --- | --- |
 | <img src="examples/animations/amalgamation.gif" alt="The Amalgamation walks, winds up, and bursts" width="192"> | <img src="examples/animations/mage-stomp.gif" alt="A mage raises a foot and stomps" width="192"> | <img src="examples/animations/mage-run.gif" alt="A mage runs in a forward-leaning loop" width="192"> |
-
-See also: [skeleton mage staff slam](examples/animations/skeleton-mage-staff-slam.gif), made with gpt-6.1-sol and the pixel-animation skill.
-
 ## Learn more
 
 - [Live editing guide](docs/live-bridge.md) — tools, manual setup, and editing limits.
