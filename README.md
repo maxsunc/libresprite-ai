@@ -40,6 +40,20 @@ Try this prompt:
 
 Agent editing starts paused. To take back control at any time, click **Pause** in the editor’s status bar. A pause set there can only be lifted in the window.
 
+## Demo: dark floating wizard
+
+[![Split-screen MCP demo: agent plan alongside a dark wizard being drawn and animated](docs/media/dark-wizard-demo.gif)](docs/media/dark-wizard-demo.mp4)
+
+**[Watch the 36-second video](docs/media/dark-wizard-demo.mp4)** ·
+[Finished animation](docs/media/dark-floating-wizard.gif) ·
+[Editable sprite](docs/media/dark-floating-wizard.aseprite)
+
+An agent creates a 96 × 96 dark wizard with purple robes, glowing eyes, a crystal
+staff, and an eight-frame hover loop through the live LibreSprite MCP bridge.
+This is an **edited step-by-step presentation**, with a condensed prompt/agent
+plan on the left and actual native canvas exports on the right—not a recording
+of the chat or editor windows. See the [demo notes](docs/media/README.md).
+
 ## Animation showcase
 
 | Amalgamation | Mage stomp | Mage run — forward lean |
