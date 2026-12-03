@@ -156,7 +156,7 @@ def source_paths(root):
     else:
         names = list(json.loads((root / "SOURCE-SNAPSHOT.json").read_text())["sourceFiles"])
     directories = {"src", "scripts", "tests", "docs", "examples", "vendor", ".github"}
-    files = {"README.md", "CHANGELOG.md", "CREDITS.md", "LICENSE", "LICENSE.md", ".gitignore", ".gitattributes", "package.json", "package-lock.json", "tsconfig.json", "AGENTS.md"}
+    files = {"README.md", "CHANGELOG.md", "CONTRIBUTING.md", "CREDITS.md", "LICENSE", "LICENSE.md", ".gitignore", ".gitattributes", "package.json", "package-lock.json", "tsconfig.json", "AGENTS.md"}
     result = []
     for name in sorted(set(names) - {""}):
         if Path(name).is_absolute() or ".." in Path(name).parts:

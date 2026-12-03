@@ -75,7 +75,7 @@ Load command 5
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             fixtures = ("src/index.ts", "assets/private.ase", "opencode.json", ".runtime/log", "docs/setup.md",
-                        "AGENTS.md", ".agents/skills/pixel-animation/SKILL.md", ".agents/mcp.json", ".pi/skills/private/SKILL.md")
+                        "AGENTS.md", "CONTRIBUTING.md", ".agents/skills/pixel-animation/SKILL.md", ".agents/mcp.json", ".pi/skills/private/SKILL.md")
             for name in fixtures:
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -84,7 +84,7 @@ Load command 5
                         "sourceFiles": {name: PACKAGE.digest(root / name) for name in fixtures}}
             (root / "SOURCE-SNAPSHOT.json").write_text(json.dumps(snapshot))
             names = PACKAGE.source_paths(root)
-            self.assertEqual(names, [".agents/skills/pixel-animation/SKILL.md", "AGENTS.md", "docs/setup.md", "src/index.ts"])
+            self.assertEqual(names, [".agents/skills/pixel-animation/SKILL.md", "AGENTS.md", "CONTRIBUTING.md", "docs/setup.md", "src/index.ts"])
             self.assertFalse(PACKAGE.source_provenance(root)["sourceDirty"])
             archive = root / "source.tar.gz"
             hashes = PACKAGE.archive_source(root, archive, names)

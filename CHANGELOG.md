@@ -1,5 +1,11 @@
 # Development milestones
 
+## Unreleased — contributor onboarding
+
+- Public-facing LibreSprite AI branding, a real-canvas demo, and a contribution
+  guide and documentation index.
+- Updated the local MCP SDK and input-validation dependencies.
+
 ## Unreleased — agent-neutral setup
 
 - `npm run setup` / packaged launcher `--setup`: interactive selection or read-only
@@ -34,7 +40,7 @@
 - Public binary redistribution remains blocked on the third-party source/license
   audit; code signing and full manual GUI review remain outstanding.
 
-## 0.13.0 — Cooperative editing (unreleased draft branch, 2026-10-14)
+## 0.13.0 — Cooperative editing (source alpha, 2026-10-14)
 
 - 70 tools: lightweight readiness during gestures/pause, read-only immutable
   prepared correction tokens, and single-use guarded native apply.

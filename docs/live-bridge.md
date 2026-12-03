@@ -40,7 +40,7 @@ not launch the editor. A generic stdio MCP client configuration looks like:
   "mcpServers": {
     "libresprite": {
       "command": "node",
-      "args": ["/absolute/path/to/libresprite-ai-mcp/dist/index.js"]
+      "args": ["/absolute/path/to/libresprite-ai/dist/index.js"]
     }
   }
 }
@@ -93,7 +93,8 @@ in a shared temporary directory.
 1. Call **`libresprite_launch`** to open a new visible development editor. It
    leaves ordinary LibreSprite windows alone. Wait for its window to appear.
 2. Call **`libresprite_connect`** to obtain its session/paused state and root.
-   Retrying this read-only connection call during startup is safe.
+   Retry during startup only for your own test editor. Do not connect to an
+   editor another agent is using.
 3. Call **`libresprite_set_paused`** with `paused: false` to explicitly allow edits.
 4. Call **`libresprite_create`** or **`libresprite_open`**. Record the returned
    `documentId`, `revision`, and image-layer `layerId`.

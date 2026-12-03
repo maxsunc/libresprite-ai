@@ -4,7 +4,7 @@
     "servers": {
       "libresprite": {
         "type": "local",
-        "command": ["node", "/absolute/path/to/libresprite-ai-mcp/dist/index.js"]
+        "command": ["node", "/absolute/path/to/libresprite-ai/dist/index.js"]
       }
     }
   }

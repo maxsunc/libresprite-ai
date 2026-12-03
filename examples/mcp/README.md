@@ -15,7 +15,7 @@ These templates contain no credentials or machine-specific home directories.
 Windows portable-package users can skip the source-build prerequisites and use
 the bundled Node runtime as described below.
 
-Replace `/absolute/path/to/libresprite-ai-mcp` with the absolute path to your
+Replace `/absolute/path/to/libresprite-ai` with the absolute path to your
 checkout. The server finds its editor, runtime directory, and asset root relative
 to its own installation, not the client's working directory. `node` must be
 available in the client's environment; use its absolute path if necessary.
@@ -63,7 +63,7 @@ launch or resume the editor.
 Alternatively, from the checkout, add the project-local server with the CLI:
 
 ```sh
-opencode mcp add libresprite -- node /absolute/path/to/libresprite-ai-mcp/dist/index.js
+opencode mcp add libresprite -- node /absolute/path/to/libresprite-ai/dist/index.js
 opencode mcp list
 ```
 

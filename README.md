@@ -4,64 +4,59 @@
 
 <h1 align="center">LibreSprite AI</h1>
 
-Draw and animate pixel art with an AI agent in a real LibreSprite window. You can watch the edits, pause the agent, and undo its changes in the editor. The agent can also preview frames and export sprite sheets, GIFs, and APNGs.
+Draw and animate pixel art alongside an AI agent in a real LibreSprite window.
+Watch the agent work, pause it when you want to take over, and undo its edits
+with the editor's normal Undo command.
 
-**Source alpha.** This is an independent project, not an official LibreSprite release. There’s no public download yet, and stock LibreSprite can’t connect to the MCP server.
-
-## Get started
-
-### 1. Build the editor and server
-
-Install Node.js 20+ and follow the native prerequisites for [Apple Silicon macOS](docs/building.md) or [Windows x64](docs/windows.md#building-from-source). On Windows, run the commands in the **MSYS2 UCRT64** shell. The full Linux editor workflow hasn’t been verified.
-
-```sh
-git clone https://github.com/maxsunc/libresprite-ai.git
-cd libresprite-ai
-npm ci
-npm run build
-bash scripts/build-libresprite.sh
-```
-
-### 2. Connect your AI client
-
-```sh
-npm run setup
-```
-
-Choose your client and an artwork folder. Start with copies, not your only originals. The wizard shows the configuration before writing anything. Reload your client after applying it and check that the **libresprite** server appears.
-
-Use a client that supports **local MCP over stdio**; to see previews, your client and model also need to support MCP images. See the [setup guide](docs/setup.md) for Cursor, Claude, Codex, VS Code, Pi, and other clients.
-
-### 3. Make your first sprite
-
-Try this prompt:
-
-> Use LibreSprite MCP to launch a new editor and connect to it. You can resume AI editing in that window. Draw a 16×16 slime, show me a preview, and save it as a new `.ase` file in my artwork folder. Don’t overwrite anything.
-
-Agent editing starts paused. To take back control at any time, click **Pause** in the editor’s status bar. A pause set there can only be lifted in the window.
+**Source alpha — v0.13.0.** An independent LibreSprite fork, not an official
+release. The project code is [GPL-2.0-only](LICENSE.md). Build it from source and
+bring a compatible AI client; there’s no public installer or bundled AI model.
 
 ## Demo: dark floating wizard
 
-[![Split-screen MCP demo: agent plan alongside a dark wizard being drawn and animated](docs/media/dark-wizard-demo.gif)](docs/media/dark-wizard-demo.mp4)
+[![Split-screen demo: agent plan alongside a dark wizard being drawn and animated](docs/media/dark-wizard-demo.gif)](docs/media/dark-wizard-demo.mp4)
 
 **[Watch the 36-second video](docs/media/dark-wizard-demo.mp4)** ·
 [Finished animation](docs/media/dark-floating-wizard.gif) ·
 [Editable sprite](docs/media/dark-floating-wizard.aseprite)
 
-An agent creates a 96 × 96 dark wizard with purple robes, glowing eyes, a crystal
-staff, and an eight-frame hover loop through the live LibreSprite MCP bridge.
-This is an **edited step-by-step presentation**, with a condensed prompt/agent
-plan on the left and actual native canvas exports on the right—not a recording
-of the chat or editor windows. See the [demo notes](docs/media/README.md).
+An agent creates a 96 × 96 dark wizard and animates an eight-frame hover loop.
+This is an edited walkthrough using real canvas exports, not a recording of
+the editor or chat. See the [demo notes](docs/media/README.md).
+
+## Get started
+
+Clone the source:
+
+```sh
+git clone https://github.com/maxsunc/libresprite-ai.git
+cd libresprite-ai
+```
+
+1. **Build the editor and server.** Follow the [Apple Silicon macOS build guide](docs/building.md)
+   (verified) or the [Windows x64 build guide](docs/windows.md#building-from-source)
+   (experimental; use MSYS2 UCRT64). The full Linux editor workflow is unverified.
+2. **Connect your AI client.** Run `npm run setup` from the built checkout. The
+   wizard previews the configuration before writing anything. Your client needs
+   local MCP over stdio; visual previews also require MCP image support. See the
+   [client setup guide](docs/setup.md) for supported configuration formats.
+3. **Make a test sprite.** Use a disposable artwork folder and try the
+   [first-sprite prompt](docs/setup.md#3-verify-and-make-the-first-sprite).
+   Agent editing starts paused. A pause set with the editor’s **Pause** button
+   can only be lifted in the editor.
+
+## Contribute
+
+First-time contributors and build testers are welcome. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) or pick a
+[good first issue](https://github.com/maxsunc/libresprite-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
+You don’t need to touch the C++ editor to help: setup reports, clearer docs,
+and small tests are useful too.
 
 ## Animation showcase
 
 | Amalgamation | Mage stomp | Mage run — forward lean |
 | --- | --- | --- |
 | <img src="examples/animations/amalgamation.gif" alt="The Amalgamation walks, winds up, and bursts" width="192"> | <img src="examples/animations/mage-stomp.gif" alt="A mage raises a foot and stomps" width="192"> | <img src="examples/animations/mage-run.gif" alt="A mage runs in a forward-leaning loop" width="192"> |
-## Learn more
 
-- [Live editing guide](docs/live-bridge.md) — tools, manual setup, and editing limits.
-- [Pixel-animation skill](.agents/skills/pixel-animation/SKILL.md) — an optional workflow for key poses, timing, and review.
-- [macOS review packaging](docs/packaging.md) and [Windows review packaging](docs/windows.md) — Windows packages are private-review only pending a licensing audit.
-- [Changelog](CHANGELOG.md) · [Credits](CREDITS.md) · [License](LICENSE.md) · [Report an issue](https://github.com/maxsunc/libresprite-ai/issues)
+[Documentation](docs/README.md) · [Pixel-animation skill](.agents/skills/pixel-animation/SKILL.md) · [Changelog](CHANGELOG.md) · [Credits](CREDITS.md) · [License](LICENSE.md)

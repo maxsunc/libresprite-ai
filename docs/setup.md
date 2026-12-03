@@ -4,21 +4,20 @@ LibreSprite AI speaks **standard MCP over stdio**, not a Pi-specific API.
 Use an agent that can start a local stdio process. To see rendered previews, its
 client **and model** must support MCP image results. An HTTP-only/cloud client
 cannot connect directly; there is no HTTP/SSE service or remote installer.
-An agent without MCP needs its own adapter. Configuration support below does
-not claim that every named client/version has been tested end to end.
+An agent without MCP needs its own adapter. The editor bridge runs locally, but
+an external AI client may send prompts and image previews to its provider. Use
+artwork you are allowed to share. The client formats below are not all verified
+end to end.
 
 ## 1. Get the editor and server
 
 This is still a **source alpha**: there are no public binary downloads or npm/npx
 installer. The modified native editor is required; stock LibreSprite cannot be
-attached. Setup configures a built checkout or an existing trusted review package;
-it does not download dependencies, compile the editor, publish binaries, or bypass
-signing/license restrictions. **Review packages must be rebuilt from this source
-change** to include `--setup` and the shared guide resources. Retained older
-packages are not upgraded; use their manual configuration templates instead.
+attached. Setup only configures a built checkout or a trusted review package.
+Older review packages without `--setup` need manual configuration.
 
-- **Source:** follow [building.md](building.md) or [windows.md](windows.md), then
-  run `npm ci`, `npm run build`, and build the native editor. Node.js 20+ is required.
+- **Source:** build the editor and server using the
+  [Apple Silicon macOS guide](building.md) or the [Windows x64 guide](windows.md#building-from-source).
 - **Windows x64 review package:** keep the entire extracted folder together.
   Node is bundled; no npm, compiler or administrator access is needed to run it.
 - **Apple Silicon review package:** keep the folder together and install Node.js

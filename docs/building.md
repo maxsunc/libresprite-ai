@@ -1,12 +1,9 @@
-# Building the LibreSprite baseline
+# Build LibreSprite AI on Apple Silicon macOS
 
-The build helper now produces the modified bridge-enabled development editor.
-The baseline results below describe the original import; later native changes
-are indexed in [native-changes.md](native-changes.md). Apple Silicon macOS is the
-verified native platform. Linux transport exists but the full build/editing
-workflow is not yet validated here. Experimental native Windows x64 builds,
-named-pipe transport, testing and portable packaging are covered in
-[the Windows guide](windows.md).
+This guide builds the modified editor and its local MCP server from source.
+Stock LibreSprite cannot connect to this server. See the
+[Windows guide](windows.md#building-from-source) for experimental x64 builds.
+The full Linux editor workflow has not been verified.
 
 ## Upstream snapshot
 
@@ -23,6 +20,7 @@ allows CRLF/LF differences so that a fresh clone verifies on other machines.
 
 ## macOS prerequisites
 
+Install Node.js 20 or later (CI uses Node.js 22) for the MCP server.
 Install Apple's Command Line Tools if they are not already installed:
 
 ```sh
@@ -46,14 +44,18 @@ depending on the local Node.js ABI. No Lua runtime is added.
 The CMake policy floor is supplied on the command line to accommodate legacy
 upstream CMake files with modern CMake, without editing the vendored build files.
 
-## Build and launch
+## Build the editor and server
 
 From the repository root:
 
 ```sh
+npm ci
+npm run build
 bash scripts/build-libresprite.sh
-bash scripts/run-libresprite.sh
 ```
+
+Run `npm run setup` and follow the [client setup guide](setup.md) to edit with an
+agent. For manual editing without the bridge, run `bash scripts/run-libresprite.sh`.
 
 The executable and its runtime assets are generated under
 `build/libresprite/bin/`. Keep the `data/` directory beside the executable.
@@ -61,8 +63,9 @@ Build outputs are ignored by Git. Re-running the build uses incremental
 compilation; deleting the build directory is not necessary for normal development.
 
 The scripts do not install or replace an application in `/Applications`.
-The unmodified editor may use LibreSprite's normal user preferences and recovery
-directories when launched, so it should not be treated as an isolated sandbox.
+A source build may use LibreSprite's normal user preferences and recovery
+paths. Use a separate `LIBRESPRITE_USER_DIR` when testing; a source build is
+not an isolated sandbox.
 
 ### Optional build settings
 

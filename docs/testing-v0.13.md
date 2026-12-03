@@ -1,12 +1,11 @@
-# v0.13 cooperative-editing draft PR checklist
+# v0.13 cooperative-editing regression checklist
 
-**Source-only branch:** `feat/cooperative-editing`. Do not merge or release before
-manual review. Approved v0.9/v0.12 app folders/ZIPs remain unchanged; this work
-does not install an application or update personal MCP configuration.
+Use this checklist to test changes to cooperative editing in a source checkout.
+The test commands do not install an application or update personal MCP configuration.
 
 ## Build and automated checks
 
-From the branch checkout with the existing prerequisites:
+From a separate checkout with the [native prerequisites](building.md):
 
 ```sh
 npm ci
@@ -95,9 +94,8 @@ ignores `deferred`/`conflict` cannot be expected to continue correctly.
 - [ ] **Performance:** larger corrections/guard scans remain usable; atomic native
   transactions can briefly delay input. No promise of simultaneous writers.
 
-Record review observations on the **draft PR**; request changes before merge.
-New package rebuilding, binary publication and signing/notarization remain separate
-decisions. Full Linux GUI validation remains deferred; no new native CI milestone.
+Record review observations on the relevant issue or pull request. These checks
+are not approval to publish a binary. Full Linux GUI validation remains deferred.
 
 ## Automated verification recorded 2026-10-14
 

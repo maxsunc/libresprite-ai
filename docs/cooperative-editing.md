@@ -1,7 +1,7 @@
-# Cooperative editing — v0.13 branch review
+# Cooperative editing
 
-Experimental **source-only** change on `feat/cooperative-editing`. Not merged or
-released; approved v0.9/v0.12 packages are unchanged. Review manually before release.
+This is the editing behavior in the v0.13.0 source alpha. Older review packages
+may not include it.
 
 ## What changes
 
@@ -152,7 +152,7 @@ guards remain authoritative. Nothing is auto-saved.
 
 ## Testing and profile isolation
 
-See [the branch checklist](testing-v0.13.md). `LIBRESPRITE_USER_DIR` explicitly
+See [the regression checklist](testing-v0.13.md). `LIBRESPRITE_USER_DIR` explicitly
 selects a separate editor profile (preferences/recovery/user data); if unset,
 existing defaults are unchanged. The tests set it to their disposable directory.
 This is process environment configuration, not an MCP tool or a personal-profile

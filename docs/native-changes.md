@@ -27,7 +27,7 @@ now explicitly depends on the ICO so incremental builds pick up icon changes.
 
 See [Windows build, tests and private packaging limits](windows.md).
 
-## 2026-10-14 — v0.13.0 cooperative editing (unreleased draft branch)
+## 2026-10-14 — v0.13.0 cooperative editing (source alpha)
 
 `src/app/automation/bridge.cpp` adds lightweight readiness, conservative immutable
 correction-dependency tokens and single-use apply under the existing native writer

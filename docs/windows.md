@@ -97,6 +97,15 @@ and ensure `node`, `npm` and `python` are on PATH. Then, from the checkout in UC
 npm ci
 npm run build
 bash scripts/build-libresprite.sh
+```
+
+Run `npm run setup` and follow the [client setup guide](setup.md) for AI editing.
+
+### Build verification and developer tests
+
+Run these from the same UCRT64 shell:
+
+```sh
 npm test
 python -m unittest discover -s tests -p test_platform.py -v
 python -m unittest discover -s tests -p test_windows_packaging.py -v

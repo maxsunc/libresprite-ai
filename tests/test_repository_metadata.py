@@ -65,7 +65,7 @@ class RepositoryMetadataTest(unittest.TestCase):
     def test_client_examples_are_portable_and_use_documented_shapes(self):
         standard = json.loads((ROOT / "examples/mcp/stdio.json").read_text())
         opencode = json.loads((ROOT / "examples/mcp/opencode.json").read_text())
-        path = "/absolute/path/to/libresprite-ai-mcp/dist/index.js"
+        path = "/absolute/path/to/libresprite-ai/dist/index.js"
         self.assertEqual(standard["mcpServers"]["libresprite"], {"command": "node", "args": [path]})
         self.assertEqual(opencode["$schema"], "https://opencode.ai/config.json")
         self.assertEqual(opencode["mcp"]["servers"]["libresprite"], {"type": "local", "command": ["node", path]})
