@@ -12,17 +12,11 @@ with the editor's normal Undo command.
 release. The project code is [GPL-2.0-only](LICENSE.md). Build it from source and
 bring a compatible AI client; there’s no public installer or bundled AI model.
 
-## Demo: dark floating wizard
+## Animation showcase
 
-[![Split-screen demo: agent plan alongside a dark wizard being drawn and animated](docs/media/dark-wizard-demo.gif)](docs/media/dark-wizard-demo.mp4)
-
-**[Watch the 36-second video](docs/media/dark-wizard-demo.mp4)** ·
-[Finished animation](docs/media/dark-floating-wizard.gif) ·
-[Editable sprite](docs/media/dark-floating-wizard.aseprite)
-
-An agent creates a 96 × 96 dark wizard and animates an eight-frame hover loop.
-This is an edited walkthrough using real canvas exports, not a recording of
-the editor or chat. See the [demo notes](docs/media/README.md).
+| Amalgamation | Mage stomp | Mage run — forward lean |
+| --- | --- | --- |
+| <img src="examples/animations/amalgamation.gif" alt="The Amalgamation walks, winds up, and bursts" width="192"> | <img src="examples/animations/mage-stomp.gif" alt="A mage raises a foot and stomps" width="192"> | <img src="examples/animations/mage-run.gif" alt="A mage runs in a forward-leaning loop" width="192"> |
 
 ## Get started
 
@@ -52,11 +46,5 @@ First-time contributors and build testers are welcome. Read
 [good first issue](https://github.com/maxsunc/libresprite-ai/issues?q=is%3Aopen+label%3A%22good+first+issue%22).
 You don’t need to touch the C++ editor to help: setup reports, clearer docs,
 and small tests are useful too.
-
-## Animation showcase
-
-| Amalgamation | Mage stomp | Mage run — forward lean |
-| --- | --- | --- |
-| <img src="examples/animations/amalgamation.gif" alt="The Amalgamation walks, winds up, and bursts" width="192"> | <img src="examples/animations/mage-stomp.gif" alt="A mage raises a foot and stomps" width="192"> | <img src="examples/animations/mage-run.gif" alt="A mage runs in a forward-leaning loop" width="192"> |
 
 [Documentation](docs/README.md) · [Pixel-animation skill](.agents/skills/pixel-animation/SKILL.md) · [Changelog](CHANGELOG.md) · [Credits](CREDITS.md) · [License](LICENSE.md)

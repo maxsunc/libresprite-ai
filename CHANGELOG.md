@@ -2,8 +2,8 @@
 
 ## Unreleased — contributor onboarding
 
-- Public-facing LibreSprite AI branding, a real-canvas demo, and a contribution
-  guide and documentation index.
+- Public-facing LibreSprite AI branding, a contribution guide, and a
+  documentation index.
 - Updated the local MCP SDK and input-validation dependencies.
 
 ## Unreleased — agent-neutral setup

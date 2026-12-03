@@ -13,7 +13,6 @@
 - [Pixel animation workflow for agents](../.agents/skills/pixel-animation/SKILL.md).
 - [Animation inspection](animation-inspection.md) and [animation correction](animation-correction.md).
 - [Read, extract, and stamp pixel regions](pixel-regions.md).
-- [Dark floating wizard demo notes](media/README.md).
 
 ## Develop and test
 
