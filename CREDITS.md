@@ -1,6 +1,6 @@
 # Credits and third-party notices
 
-LibreSprite AI MCP is an **independent development project**, not an official
+LibreSprite AI is an **independent development project**, not an official
 LibreSprite release and not endorsed by its maintainers. The native editor is a
 modified LibreSprite build; the MCP bridge and server are this project's work.
 

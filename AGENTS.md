@@ -1,4 +1,4 @@
-# LibreSprite AI MCP — agent guide
+# LibreSprite AI — agent guide
 
 This project uses standard **local stdio MCP**, not a particular agent SDK.
 For setup, client formats, platform limits and skill installation, read

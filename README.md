@@ -2,7 +2,7 @@
   <img src="vendor/libresprite/desktop/icons/hicolor/256x256/apps/libresprite.png" alt="LibreSprite mascot with a pink pixel-art bow" width="128">
 </p>
 
-<h1 align="center">LibreSprite AI MCP</h1>
+<h1 align="center">LibreSprite AI</h1>
 
 Draw and animate pixel art with an AI agent in a real LibreSprite window. You can watch the edits, pause the agent, and undo its changes in the editor. The agent can also preview frames and export sprite sheets, GIFs, and APNGs.
 
@@ -15,8 +15,8 @@ Draw and animate pixel art with an AI agent in a real LibreSprite window. You ca
 Install Node.js 20+ and follow the native prerequisites for [Apple Silicon macOS](docs/building.md) or [Windows x64](docs/windows.md#building-from-source). On Windows, run the commands in the **MSYS2 UCRT64** shell. The full Linux editor workflow hasn’t been verified.
 
 ```sh
-git clone https://github.com/maxsunc/libresprite-ai-mcp.git
-cd libresprite-ai-mcp
+git clone https://github.com/maxsunc/libresprite-ai.git
+cd libresprite-ai
 npm ci
 npm run build
 bash scripts/build-libresprite.sh
@@ -64,4 +64,4 @@ of the chat or editor windows. See the [demo notes](docs/media/README.md).
 - [Live editing guide](docs/live-bridge.md) — tools, manual setup, and editing limits.
 - [Pixel-animation skill](.agents/skills/pixel-animation/SKILL.md) — an optional workflow for key poses, timing, and review.
 - [macOS review packaging](docs/packaging.md) and [Windows review packaging](docs/windows.md) — Windows packages are private-review only pending a licensing audit.
-- [Changelog](CHANGELOG.md) · [Credits](CREDITS.md) · [License](LICENSE.md) · [Report an issue](https://github.com/maxsunc/libresprite-ai-mcp/issues)
+- [Changelog](CHANGELOG.md) · [Credits](CREDITS.md) · [License](LICENSE.md) · [Report an issue](https://github.com/maxsunc/libresprite-ai/issues)

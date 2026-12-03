@@ -1,6 +1,6 @@
 # Set up any local MCP agent
 
-LibreSprite AI MCP speaks **standard MCP over stdio**, not a Pi-specific API.
+LibreSprite AI speaks **standard MCP over stdio**, not a Pi-specific API.
 Use an agent that can start a local stdio process. To see rendered previews, its
 client **and model** must support MCP image results. An HTTP-only/cloud client
 cannot connect directly; there is no HTTP/SSE service or remote installer.
