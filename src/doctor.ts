@@ -11,11 +11,11 @@ import { inspectMachO } from "./macho.js";
 import { endpointError } from "./endpoint.js";
 
 const exec = promisify(execFile);
-type Check = { name: string; status: "ok" | "warning" | "error"; detail: string };
+type Check = { name: string; status: "ok" | "warning" | "error"; detail: string; code?: string };
 
 export async function diagnose(options: ServerOptions, connect = false): Promise<{ checks: Check[]; ok: boolean }> {
   const checks: Check[] = [];
-  const add = (name: string, status: Check["status"], detail: string) => checks.push({ name, status, detail });
+  const add = (name: string, status: Check["status"], detail: string, code?: string) => checks.push({ name, status, detail, ...(code ? { code } : {}) });
   add("node", Number(process.versions.node.split(".")[0]) >= 20 ? "ok" : "error", process.version);
   const windows = process.platform === "win32";
   add("platform", (process.platform === "darwin" && process.arch === "arm64") || (windows && process.arch === "x64") ? "ok" : "warning",
@@ -25,7 +25,10 @@ export async function diagnose(options: ServerOptions, connect = false): Promise
     // Upstream initializes user preferences/palettes even for --version. Never
     // execute an editor just to diagnose it; inspect the bundle and load commands.
     add("executable", "ok", `${options.executable} (accessible; not executed)`);
-  } catch (error) { add("executable", "error", `${options.executable}: ${String(error)}. Check the configured executable path/permissions.`); }
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    add("executable", "error", `${options.executable}: ${String(error)}. Check the configured executable path/permissions.`, code);
+  }
   const resources = windows ? path.dirname(options.executable) : path.resolve(path.dirname(options.executable), "../Resources");
   try {
     const manifest = JSON.parse(await readFile(path.join(resources, "package-manifest.json"), "utf8")) as { version: string; minimumMacOS: string; platform?: string };

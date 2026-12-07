@@ -11,10 +11,11 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { clientConfig, clients, formatConfig, installSkill, mergeConfig, writeConfig } from "../setup.js";
+import { clientConfig, clients, formatConfig, installSkill, isMissingEditorCheck, mergeConfig, writeConfig } from "../setup.js";
 import { createServer } from "../server.js";
 import { guideRoot, SERVER_INSTRUCTIONS } from "../guides.js";
 import { resolveOptions } from "../config.js";
+import { diagnose } from "../doctor.js";
 import { windowsPipeName } from "../endpoint.js";
 
 const exec = promisify(execFile);
@@ -165,6 +166,39 @@ test("CLI preview is read-only, rejects invalid arguments, and blocks installati
     await exec(process.execPath, [...args, "--client", "generic", "--write", "--config", config, "--skill-dir", path.join(directory, "skills")], { env, cwd: directory });
     assert.ok(JSON.parse(await readFile(config, "utf8")).mcpServers.libresprite);
     assert.ok(existsSync(path.join(directory, "skills/pixel-animation/SKILL.md")));
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("missing native editor preview points to the build command and platform prerequisites", async () => {
+  const directory = await fixture();
+  try {
+    const socketPath = process.platform === "win32" ? windowsPipeName(directory) : path.join(directory, "private/b.sock");
+    const env = { ...process.env, LIBRESPRITE_EXECUTABLE: path.join(directory, "missing-editor"), LIBRESPRITE_SOCKET: socketPath };
+    const args = [path.join(root, "dist/index.js"), "--setup", "--client", "generic"];
+    await assert.rejects(exec(process.execPath, args, { env, cwd: directory }), (error: NodeJS.ErrnoException & { stdout?: string; stderr?: string; code?: number }) => {
+      assert.equal(error.code, 1, "missing editor keeps setup's failing exit status");
+      assert.ok(error.stdout?.includes('"mcpServers"'), "preview config is still printed");
+      assert.ok(error.stderr?.includes("bash scripts/build-libresprite.sh"));
+      assert.ok(error.stderr?.includes("docs/building.md"));
+      assert.ok(error.stderr?.includes("docs/windows.md"));
+      assert.ok(error.stderr?.includes("Preview only; no files changed."));
+      return true;
+    });
+    assert.deepEqual((await readdir(directory)).sort(), [], "read-only preview creates no files");
+  } finally { await rm(directory, { recursive: true, force: true }); }
+});
+
+test("non-ENOENT executable failures do not claim the native editor is missing", async () => {
+  const directory = await fixture();
+  try {
+    const checks = await diagnose({ ...options, executable: `${directory}\0invalid` });
+    const executableCheck = checks.checks.find((check) => check.name === "executable")!;
+    assert.equal(executableCheck.status, "error");
+    assert.equal(executableCheck.code, "ERR_INVALID_ARG_VALUE");
+    assert.equal(isMissingEditorCheck(executableCheck), false, "non-ENOENT errors do not trigger missing-editor guidance");
+    assert.equal(isMissingEditorCheck({ name: "executable", status: "error", code: "EACCES" }), false);
+    assert.equal(isMissingEditorCheck({ name: "executable", status: "error", code: "ENOENT" }), true);
+    assert.deepEqual((await readdir(directory)).sort(), [], "diagnostics create no files");
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
