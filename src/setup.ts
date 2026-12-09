@@ -15,6 +15,10 @@ export const clients = ["generic", "claude-code", "claude-desktop", "cursor", "g
 export type SetupClient = typeof clients[number];
 type JsonObject = Record<string, unknown>;
 
+export function isMissingEditorCheck(check: { name: string; status: string; code?: string }): boolean {
+  return check.name === "executable" && check.status === "error" && check.code === "ENOENT";
+}
+
 function object(value: unknown): JsonObject {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Expected a JSON object; no settings changed.");
   return value as JsonObject;
@@ -164,7 +168,11 @@ export async function runSetup(root: string, args: string[]): Promise<void> {
     for (const check of diagnostics.checks) process.stderr.write(`[${check.status}] ${check.name}: ${check.detail}\n`);
     if (!diagnostics.ok) {
       process.exitCode = 1;
-      process.stderr.write("Fix the errors above before installing settings/skills. Build the modified native editor (see docs/building.md or docs/windows.md), or set LIBRESPRITE_EXECUTABLE to its path. Preview only; no files changed.\n");
+      const missingEditor = diagnostics.checks.some(isMissingEditorCheck);
+      if (missingEditor) {
+        process.stderr.write("The modified native editor is missing. Build it next with `bash scripts/build-libresprite.sh` (also on Windows via the documented shell). Install the platform prerequisites first: Apple Silicon macOS needs Xcode Command Line Tools and the Homebrew packages in docs/building.md; Windows x64 needs the prerequisites in docs/windows.md. See docs/building.md and docs/windows.md. You can instead set LIBRESPRITE_EXECUTABLE to an existing modified editor.\n");
+      }
+      process.stderr.write("Fix the errors above before installing settings/skills. Preview only; no files changed.\n");
       return;
     }
     let filename = values.config;
