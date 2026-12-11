@@ -48,6 +48,17 @@ working brief before drawing:
 - Constraints: planted contacts, grip location, prop length, proportions, and
   reserved canvas space for extreme poses and effects.
 
+Discover optional sprite helpers first. For a new design use the pixel-art
+skill. Load an existing character with `libresprite_character_reference`
+when available and verify the saved fingerprint before relying on its guides.
+Use `libresprite_review_motion` with a template or an explicit plan for
+timed landmark paths. Supply cumulative root travel during contacts, including
+zero when stationary. The guides reflect the supplied points only.
+Use `libresprite_review_sprite` for translated detail checks between rendered
+frames. Inspect the aligned difference and proposed offset, especially around
+turns and partial occlusion. Use `libresprite_prepare_patch` for isolated RGBA
+repairs and inspect the result after guarded apply. All helpers are optional.
+
 Separate appearance references from motion references. Use a supplied motion
 reference when available; otherwise choose a clear interpretation without
 requiring the user to find one.

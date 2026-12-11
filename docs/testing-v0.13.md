@@ -51,7 +51,7 @@ node dist/index.js
 The last command is an MCP stdio server, not a terminal REPL: use it as a **separate
 test client's** server command/environment. No changes to your normal client
 configuration are required. Run `libresprite_launch`, then `libresprite_connect`.
-Verify bridge version `0.13.0` and a 70-tool catalog. Explicitly resume. Existing
+Verify bridge version `0.13.0` and a 70-tool catalog for the original release (74 default tools on current main). Explicitly resume. Existing
 running editors and packaged servers may still be v0.12 or earlier.
 
 Create generated test artwork through the tools; do not open your master sprites.

@@ -12,6 +12,13 @@ with the editor's normal Undo command.
 release. The project code is [GPL-2.0-only](LICENSE.md). Build it from source and
 bring a compatible AI client; there’s no public installer or bundled AI model.
 
+## Design and review sprites
+
+Use the [pixel-art skill](.agents/skills/pixel-art/SKILL.md) to explore silhouettes,
+choose palette roles and save character references. [Sprite workflow examples](docs/sprite-workflow.md)
+show how to preview patches, compare a moving detail and check a planned walk
+before committing edits. Optional local model drafts are disabled by default.
+
 ## Animation showcase
 
 | Amalgamation | Mage stomp | Mage run — forward lean |

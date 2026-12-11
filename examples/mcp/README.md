@@ -44,7 +44,7 @@ scope artwork to a folder of your choice.
 
 Set `"exposure": "deferred"` on the server entry so Pi discovers tools when
 needed. Run `/reload`, then `/mcp`; `pi mcp list` also checks the connection from
-a terminal. A connected current server advertises **70 tools**. Pi starts the
+a terminal. A connected current server advertises **74 default tools**. Pi starts the
 MCP server automatically, but the agent must explicitly launch/connect/resume the
 editor before editing. See the [shared first-edit prompt](../../docs/setup.md#3-verify-and-make-the-first-sprite).
 

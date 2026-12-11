@@ -62,8 +62,8 @@ where applicable; this source index is not a binary-distribution compliance bund
 
 ## MCP server dependencies
 
-The TypeScript server uses the [Model Context Protocol TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk)
-and [Zod](https://github.com/colinhacks/zod), both MIT-licensed. Development tools
+The TypeScript server uses the [Model Context Protocol TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk),
+[Zod](https://github.com/colinhacks/zod) and [pngjs](https://github.com/lukeapage/pngjs), all MIT-licensed. Development tools
 include TypeScript (Apache-2.0) and Node.js type definitions from DefinitelyTyped
 (MIT). The lockfile records the installed dependency graph; npm dependencies are
 not vendored into this source repository and retain their package notices.

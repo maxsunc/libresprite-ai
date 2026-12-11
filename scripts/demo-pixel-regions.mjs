@@ -51,7 +51,7 @@ function preserved(before, after) {
 const color = (r, g, b, a = 255) => ({ r, g, b, a });
 try {
   await client.connect(transport); transport.stderr?.pipe(process.stderr);
-  assert.equal((await client.listTools()).tools.length, packagedMcp ? 67 : 70);
+  assert.equal((await client.listTools()).tools.length, packagedMcp ? 67 : 74);
   const launched = await request("launch");
   const deadline = Date.now() + 20_000;
   let status;

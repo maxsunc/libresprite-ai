@@ -1,6 +1,7 @@
 // GPL-2.0-only. Real stdio MCP + NEW generated-only editor, no personal sockets.
 // Optional guarded OS gestures need LIBRESPRITE_TEST_GUI_INPUT=1/existing permission.
 import assert from "node:assert/strict";
+import { testSpriteWorkflow } from "./sprite-workflow-cases.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
@@ -40,7 +41,7 @@ async function input(command) {
 async function mouse(kind, point, button = 0) { await input({ action: "mouse", kind, point, button }); }
 try {
   await client.connect(transport); transport.stderr?.pipe(process.stderr);
-  assert.equal((await client.listTools()).tools.length, 70);
+  assert.equal((await client.listTools()).tools.length, 74);
   launched = await call("launch");
   const deadline = Date.now() + 20000;
   while (true) {
@@ -48,6 +49,7 @@ try {
     catch (error) { if (Date.now() >= deadline) throw error; await delay(100); }
   }
   await call("set_paused", { paused: false });
+  await testSpriteWorkflow(call);
   const doc = await call("create", { width: 16, height: 16, name: "Cooperative MCP disposable regression" });
   const documentId = doc.documentId, layerId = doc.layers[0].layerId;
   const current = () => call("inspect", { documentId });
@@ -74,7 +76,7 @@ try {
   result = await call("edit_pixels", { documentId, expectedRevision: stale, edits: operation.edits });
   assert.equal(result.status, "conflict"); assert.equal(result.reason, "STALE_REVISION"); assert.equal(result.applied, false);
   await edit("undo"); await edit("undo");
-  console.log("PASS: real MCP 70-tool catalog, immutable guarded plans, disjoint rebase, overlapping and strict stale-revision non-error conflicts, native Undo.");
+  console.log("PASS: real MCP 74-tool catalog, immutable guarded plans, disjoint rebase, overlapping and strict stale-revision non-error conflicts, native Undo.");
 
   driver = spawn("python3", ["-u", path.join(root, "scripts/gui-test-driver.py"), "--pid", String(launched.pid)], { stdio: ["pipe", "pipe", "inherit"] });
   inputLines = createInterface({ input: driver.stdout })[Symbol.asyncIterator]();

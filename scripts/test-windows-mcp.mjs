@@ -1,5 +1,6 @@
 // GPL-2.0-only. Real editor + MCP stdio + Windows pipe, in a disposable profile.
 import assert from "node:assert/strict";
+import { testSpriteWorkflow } from "./sprite-workflow-cases.mjs";
 import { mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -83,6 +84,7 @@ try {
   assert.equal(status.paused, true);
   await call("create", { width: 16, height: 16 }, "PAUSED");
   await call("set_paused", { paused: false });
+  await testSpriteWorkflow(call);
   const document = await call("create", { width: 16, height: 16, name: "Windows test" });
   const documentId = document.documentId, layerId = document.layers[0].layerId;
   const target = async () => ({ documentId, expectedRevision: (await call("inspect", { documentId })).revision });

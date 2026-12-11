@@ -111,6 +111,11 @@ test("setup refuses settings symlinks without touching their target", async (t) 
 test("portable skills install explicitly, idempotently, and never replace a different skill", async () => {
   const directory = await fixture();
   try {
+    const art = await installSkill(root, directory, "pixel-art");
+    assert.equal(await installSkill(root, directory, "pixel-art"), art);
+    await writeFile(art, "custom art guide");
+    await assert.rejects(installSkill(root, directory, "pixel-art"), /already exists/);
+    assert.equal(await readFile(art, "utf8"), "custom art guide");
     const filename = await installSkill(root, directory);
     assert.equal(await readFile(filename, "utf8"), await readFile(path.join(root, ".agents/skills/pixel-animation/SKILL.md"), "utf8"));
     assert.equal(await installSkill(root, directory), filename);
@@ -128,9 +133,12 @@ test("every MCP client receives onboarding instructions and can read shared guid
     await app.server.connect(serverTransport);
     await client.connect(clientTransport);
     assert.equal(client.getInstructions(), SERVER_INSTRUCTIONS);
-    assert.equal((await client.listTools()).tools.length, 70);
+    assert.equal((await client.listTools()).tools.length, 74);
     const resources = (await client.listResources()).resources;
-    assert.deepEqual(resources.map(r => r.uri), ["libresprite://guides/getting-started", "libresprite://skills/pixel-animation"]);
+    assert.deepEqual(resources.map(r => r.uri), ["libresprite://guides/getting-started", "libresprite://skills/pixel-animation", "libresprite://skills/pixel-art"]);
+    const drawing = await client.readResource({ uri: resources[2]!.uri });
+    assert.ok("text" in drawing.contents[0]!);
+    assert.equal(drawing.contents[0].text, await readFile(path.join(root, ".agents/skills/pixel-art/SKILL.md"), "utf8"));
     const guide = await client.readResource({ uri: resources[0]!.uri });
     assert.ok("text" in guide.contents[0]!);
     assert.equal(guide.contents[0].text, SERVER_INSTRUCTIONS);
@@ -222,6 +230,7 @@ test("relocated packages find their editor, shared skills and resource content i
     const { stdout } = await exec(process.execPath, [...args, "--setup", "--client", "generic", "--skill-dir", path.join(directory, "installed")], { env, cwd: os.tmpdir() });
     assert.equal(JSON.parse(stdout).mcpServers.libresprite.args[0], args[0]);
     assert.ok(existsSync(path.join(directory, "installed/pixel-animation/SKILL.md")));
+    assert.ok(existsSync(path.join(directory, "installed/pixel-art/SKILL.md")));
     await client.connect(new StdioClientTransport({ command: process.execPath, args, env: env as Record<string, string>, cwd: os.tmpdir(), stderr: "pipe" }));
     const skill = await client.readResource({ uri: "libresprite://skills/pixel-animation" });
     assert.ok("text" in skill.contents[0]!);

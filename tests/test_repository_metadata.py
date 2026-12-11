@@ -30,6 +30,12 @@ class RepositoryMetadataTest(unittest.TestCase):
         methods = set(re.findall(r'"([a-z_]+)"', block))
         expected = ({tool[len("libresprite_"):] for tool in tools} - {"launch", "connect"}) | {"status"}
         self.assertEqual(methods, expected)
+        art = (ROOT / "src/art-tools.ts").read_text(encoding="utf8")
+        composed = re.findall(r'registerTool\(\s*"(libresprite_[a-z_]+)"', art)
+        composed.remove("libresprite_generate_candidate")  # Opt-in, provider dependent.
+        self.assertEqual(len(composed), 4)
+        tools.extend(composed)
+        self.assertEqual(len(set(tools)), len(tools))
         docs = (ROOT / "docs/live-bridge.md").read_text()
         self.assertIn(f"**{len(tools)} tools**", docs)
         for tool in tools:

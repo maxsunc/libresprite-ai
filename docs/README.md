@@ -10,6 +10,7 @@
 
 ## Draw and animate
 
+- [Sprite design, character references and motion review](sprite-workflow.md).
 - [Pixel animation workflow for agents](../.agents/skills/pixel-animation/SKILL.md).
 - [Animation inspection](animation-inspection.md) and [animation correction](animation-correction.md).
 - [Read, extract, and stamp pixel regions](pixel-regions.md).
