@@ -57,7 +57,7 @@ replace unrelated settings. Personal client configuration stays untracked.
 ### Shared instructions and skills
 
 The server advertises safe first-session instructions during MCP initialization.
-Clients supporting resources can read `libresprite://guides/getting-started` and
+Clients supporting resources can read `libresprite://guides/getting-started`, `libresprite://skills/pixel-art` and
 `libresprite://skills/pixel-animation`, without connecting to the native bridge.
 The animation resource contains the portable `.agents/skills/pixel-animation/SKILL.md`;
 clients without resource support can read/install the file. These are static
@@ -196,7 +196,20 @@ Example pixel-batch arguments (replace the IDs/revision with current results):
 | `libresprite_undo` / `libresprite_redo` | One native undo transaction |
 | `libresprite_save` | Atomic native-file save inside the root |
 
-There are **70 tools** in server/bridge version **0.13.0**. Rebuild the editor
+The current server offers **74 tools** by default. Four [sprite workflow tools](sprite-workflow.md)
+compose existing bridge operations or work offline.
+
+| Tool | Purpose |
+| --- | --- |
+| `libresprite_character_reference` | Save or verify a versioned character guide in the connected artwork root |
+| `libresprite_prepare_patch` | Preview palette-keyed rows and optionally prepare a guarded edit |
+| `libresprite_review_sprite` | Compare a moving feature and inspect silhouette, values, palette and grid |
+| `libresprite_review_motion` | Check timing and contacts on supplied pose guides |
+
+An optional fifth tool, `libresprite_generate_candidate`, appears only with a
+configured local model port. No new native methods are required.
+
+The native bridge version remains **0.13.0**. Rebuild the editor
 and start a **new development window** when upgrading: already-running windows
 keep their old native bridge. `libresprite_connect` reports `bridgeVersion`
 and supported native `methods` in new builds. Older bridge builds may not

@@ -147,7 +147,7 @@ changes, app installation, or client auto-restart are involved.
 ## 3. Verify and make the first sprite
 
 Reload/restart **only the client you just configured, when safe**. Check its MCP
-status for `libresprite` and **70 tools**. Pi: `/reload`, then `/mcp`; OpenCode V2:
+status for `libresprite` and **74 default tools**. Pi: `/reload`, then `/mcp`; OpenCode V2:
 `/mcps`. Other clients have their own approval/status UI. Seeing tools proves the
 server connection, not image support or the native editor workflow.
 
@@ -164,10 +164,11 @@ The server advertises agent-neutral onboarding instructions during MCP initializ
 Clients supporting MCP resources can also read:
 
 - `libresprite://guides/getting-started`
+- `libresprite://skills/pixel-art`
 - `libresprite://skills/pixel-animation`
 
 There is still **one writer/bridge client per editor**. Do not give a second
-process its own native connection to a busy editor. Reading these two static MCP
+process its own native connection to a busy editor. Reading these static MCP
 resources does not itself connect to the native bridge; a read-only reviewer can
 use static guides and supplied image evidence without owning the editor.
 Do not run `doctor --connect` on someone else's session.
@@ -178,7 +179,7 @@ Never auto-resume or replay an uncertain mutation. See [live-bridge.md](live-bri
 
 ## 4. Optional shared skills
 
-The canonical animation skill now lives at
+The [drawing skill](../.agents/skills/pixel-art/SKILL.md) complements the animation skill at
 [`.agents/skills/pixel-animation/SKILL.md`](../.agents/skills/pixel-animation/SKILL.md),
 not `.pi/skills/`. Pi and other clients that discover `.agents/skills/` can load it
 from this trusted checkout. Discovery paths vary: **no directory is universal**.
@@ -189,7 +190,7 @@ npm run setup -- --client generic --skill-dir "~/.claude/skills"
 # Or use ~/.agents/skills, ~/.pi/agent/skills, or your client's configured directory.
 ```
 
-This copies only `pixel-animation/SKILL.md` into that directory. An identical skill
+This copies `pixel-art/SKILL.md` and `pixel-animation/SKILL.md` in order. Each installation is independent. A conflict on the second leaves the first installed. An identical skill
 is left alone; a different existing skill is refused. Existing installations in
 `~/.pi/agent/skills` continue to work; project-local `.pi/skills` copies are no longer
 maintained. Remove an old duplicate only after checking that it is not customized.
@@ -201,6 +202,8 @@ For example: “Read `.agents/skills/pixel-animation/SKILL.md` and use that work
 to animate a staff slam.” Pi also supports `/skill:pixel-animation` after discovery.
 Installing a skill does not configure MCP, supply an image-capable model, or grant
 permission to edit. Reviewers remain read-only; the main agent is the sole writer.
+
+See the [sprite workflow](sprite-workflow.md) for usage and optional local draft generation.
 
 ### Client format references
 

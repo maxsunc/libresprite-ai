@@ -34,7 +34,7 @@ run between UI events. Large atomic corrections/guard scans can briefly delay in
 
 ## Tools and result handling
 
-The source server/bridge now have **70 tools**. Existing editors keep their loaded
+The current server has **74 default tools** including [sprite workflow helpers](sprite-workflow.md). Existing editors keep their loaded
 bridge; rebuild and launch a new editor with the matching server.
 
 `libresprite_interaction_state({documentId?, allowPanning?})` is a lightweight,

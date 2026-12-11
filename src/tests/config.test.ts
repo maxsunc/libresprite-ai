@@ -41,6 +41,10 @@ test("development and packaged defaults are distinct and explicit overrides win"
   const root = await mkdtemp(path.join(os.tmpdir(), "ls-config-"));
   try {
     const development = resolveOptions(root, {});
+    assert.equal(development.modelPort, undefined);
+    assert.equal(resolveOptions(root, { LIBRESPRITE_MODEL_PORT: "7860" }).modelPort, 7860);
+    for (const raw of ["80", "90000", "localhost:7860", "1e4"])
+      assert.throws(() => resolveOptions(root, { LIBRESPRITE_MODEL_PORT: raw }), /MODEL_PORT/);
     assert.equal(development.assetRoot, path.join(root, "assets"));
     assert.equal(development.socketPath, process.platform === "win32" ? windowsPipeName(root) : path.join(root, ".runtime/bridge.sock"));
     assert.equal(development.executable, path.join(root, `build/libresprite/bin/libresprite${process.platform === "win32" ? ".exe" : ""}`));

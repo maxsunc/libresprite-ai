@@ -48,7 +48,7 @@ test("MCP tools enforce schemas, deliver image content, and report native errors
     await application.server.connect(serverTransport);
     await client.connect(clientTransport);
     const tools = (await client.listTools()).tools;
-    assert.equal(tools.length, 70);
+    assert.equal(tools.length, 74);
     assert.equal(tools.find((tool) => tool.name === "libresprite_inspect")?.annotations?.readOnlyHint, true);
     await client.callTool({ name: "libresprite_connect", arguments: {} });
     const rendered = await client.callTool({ name: "libresprite_render", arguments: { documentId: 1, frame: 0 } });
@@ -57,6 +57,9 @@ test("MCP tools enforce schemas, deliver image content, and report native errors
     assert.equal(content[1]?.mimeType, "image/png");
     assert.equal(content[1]?.data, "iVBORw0KGgo=");
     assert.equal((content[0]?.text as string).includes("pngBase64"), false);
+    const noRoot = await client.callTool({ name: "libresprite_character_reference", arguments: { name: "unknown" } });
+    assert.equal(noRoot.isError, true);
+    assert.match(JSON.stringify(noRoot.content), /NOT_CONNECTED/);
     const before = methods.length;
     const invalid = await client.callTool({ name: "libresprite_set_pixels", arguments: { documentId: 1, layerId: 1, frame: 0, pixels: [] } });
     assert.equal(invalid.isError, true);

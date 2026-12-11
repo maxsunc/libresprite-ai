@@ -6,8 +6,12 @@ import type { ServerOptions } from "./server.js";
 import { windowsPipeName } from "./endpoint.js";
 
 export function resolveOptions(root: string, env: NodeJS.ProcessEnv = process.env): ServerOptions {
+  const port = env.LIBRESPRITE_MODEL_PORT;
+  if (port && (!/^[1-9][0-9]{3,4}$/.test(port) || Number(port) < 1024 || Number(port) > 65535))
+    throw new Error("LIBRESPRITE_MODEL_PORT must be an integer from 1024 to 65535.");
   const packaged = existsSync(path.join(root, "package-layout.json"));
   return {
+    ...(port ? { modelPort: Number(port) } : {}),
     socketPath: process.platform === "win32"
       ? env.LIBRESPRITE_SOCKET ?? windowsPipeName(root)
       : path.resolve(env.LIBRESPRITE_SOCKET ?? (packaged

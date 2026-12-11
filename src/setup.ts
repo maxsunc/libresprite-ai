@@ -111,14 +111,14 @@ export async function writeConfig(filename: string, client: SetupClient, generat
   }
 }
 
-export async function installSkill(root: string, skillsDirectory: string): Promise<string> {
-  const source = path.join(guideRoot(root), ".agents/skills/pixel-animation/SKILL.md");
-  const target = path.join(skillsDirectory, "pixel-animation/SKILL.md");
+export async function installSkill(root: string, skillsDirectory: string, name: "pixel-animation" | "pixel-art" = "pixel-animation"): Promise<string> {
+  const source = path.join(guideRoot(root), ".agents/skills", name, "SKILL.md");
+  const target = path.join(skillsDirectory, name, "SKILL.md");
   const content = await readFile(source);
   const existing = await existingFile(target);
   if (existing) {
     if (existing.equals(content)) return target;
-    throw new Error(`A different pixel-animation skill already exists: ${target}. Nothing overwritten.`);
+    throw new Error(`A different ${name} skill already exists: ${target}. Nothing overwritten.`);
   }
   await mkdir(path.dirname(target), { recursive: true, mode: 0o700 });
   await copyFile(source, target, constants.COPYFILE_EXCL);
@@ -135,7 +135,7 @@ const help = `Usage: node dist/index.js --setup [options]
   --asset-root PATH   Artwork folder (use disposable copies); ~ is expanded
   --config PATH       Client settings file (used only with --write)
   --write             Explicitly merge settings; backup existing JSON, refuse conflicts
-  --skill-dir PATH    Explicitly copy pixel-animation into PATH/pixel-animation
+  --skill-dir PATH    Copy pixel-animation and pixel-art into PATH
   --help              Show this help
 
 No options: interactive client/artwork selection and optional confirmed JSON install.
@@ -185,8 +185,11 @@ export async function runSetup(root: string, args: string[]): Promise<void> {
       const backup = await writeConfig(destination, client, config);
       process.stderr.write(`Settings ready: ${destination}${backup ? `\nBackup: ${backup}` : ""}\n`);
     }
-    if (values["skill-dir"]) process.stderr.write(`Skill ready: ${await installSkill(root, absolute(values["skill-dir"]))}\n`);
-    process.stderr.write("Reload/restart only your chosen client when safe; setup did not do so. Check its MCP status for libresprite (70 tools). Image-capable MCP results are required for visual review.\n" + SERVER_INSTRUCTIONS + "\n");
-    process.stderr.write(`Shared skill: ${path.join(guideRoot(root), ".agents/skills/pixel-animation/SKILL.md")} (also available as MCP resource libresprite://skills/pixel-animation).\n`);
+    if (values["skill-dir"]) {
+      for (const skill of ["pixel-art", "pixel-animation"] as const)
+        process.stderr.write(`Skill ready: ${await installSkill(root, absolute(values["skill-dir"]), skill)}\n`);
+    }
+    process.stderr.write("Reload/restart only your chosen client when safe; setup did not do so. Check its MCP status for libresprite (74 default tools). Image-capable MCP results are required for visual review.\n" + SERVER_INSTRUCTIONS + "\n");
+    process.stderr.write(`Shared skills in ${path.join(guideRoot(root), ".agents/skills")} (libresprite://skills/pixel-art and libresprite://skills/pixel-animation).\n`);
   } finally { prompt?.close(); }
 }

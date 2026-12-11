@@ -24,6 +24,7 @@ export class BridgeClient {
     timer: ReturnType<typeof setTimeout>;
   };
   sessionId?: string;
+  assetRoot?: string;
   private supportedMethods?: ReadonlySet<string>;
 
   constructor(readonly socketPath: string, private readonly timeoutMs = 10_000) {}
@@ -54,6 +55,7 @@ export class BridgeClient {
     this.input = "";
     // Do not carry a session token into a new connection/process.
     this.sessionId = undefined;
+    this.assetRoot = undefined;
     this.supportedMethods = undefined;
   }
 
@@ -154,6 +156,7 @@ export class BridgeClient {
         throw new BridgeError("PROTOCOL_MISMATCH", "Unsupported native bridge version.");
       }
       this.sessionId = result.sessionId;
+      this.assetRoot = typeof result.assetRoot === "string" ? result.assetRoot : undefined;
       if (Array.isArray(result.methods) && result.methods.every((method) => typeof method === "string")) {
         this.supportedMethods = new Set(result.methods as string[]);
       }

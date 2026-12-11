@@ -1,5 +1,13 @@
 # Development milestones
 
+## Unreleased — sprite design and motion review
+
+- Portable pixel-art skill and four new default MCP tools for saved character
+  references, reusable RGBA patches, aligned visual comparisons and timed
+  landmark guides. Existing v0.13 bridge and guarded Undo behavior are retained.
+- Optional local txt2img candidates, disabled by default. See the
+  [sprite workflow](docs/sprite-workflow.md) for usage, limits and evaluation.
+
 ## Unreleased — contributor onboarding
 
 - Public-facing LibreSprite AI branding, a contribution guide, and a

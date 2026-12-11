@@ -1,3 +1,4 @@
+import { registerArtTools } from "./art-tools.js";
 import { spawn, type ChildProcess } from "node:child_process";
 import { closeSync, constants, openSync } from "node:fs";
 import { lstat, mkdir, realpath } from "node:fs/promises";
@@ -14,12 +15,21 @@ export interface ServerOptions {
   socketPath: string;
   executable: string;
   assetRoot: string;
+  modelPort?: number;
 }
 
 export function createServer(options: ServerOptions): { server: McpServer; close: () => void } {
   const server = new McpServer({ name: "libresprite-ai-mcp", version: "0.13.0" }, { instructions: SERVER_INSTRUCTIONS });
   registerGuides(server);
   const bridge = new BridgeClient(options.socketPath);
+  registerArtTools(server, async () => {
+    const connected = bridge.assetRoot;
+    if (!connected) throw new BridgeError("NOT_CONNECTED", "Connect and verify the native artwork root first.");
+    const configured = await realpath(options.assetRoot);
+    if (configured !== await realpath(connected))
+      throw new BridgeError("ROOT_MISMATCH", "Reference files require matching server and editor artwork roots.");
+    return configured;
+  }, (method, args, signal) => cooperativeRequest(bridge, method, args, signal), options.modelPort);
   // EOF/transport closure is also a disconnect, not just SIGTERM. Closing the
   // local socket makes the native editor pause and lets this process exit.
   server.server.onclose = () => bridge.close();

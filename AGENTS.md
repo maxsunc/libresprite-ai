@@ -15,6 +15,7 @@ native editor; stock LibreSprite is not compatible.
   unsaved work, or blindly repeat a mutation after a timeout/disconnect.
 - Inspect current document/layer IDs and revisions, verify with renders, and save
   copies under unique names inside the configured artwork root.
+- For sprite design, read [.agents/skills/pixel-art/SKILL.md](.agents/skills/pixel-art/SKILL.md) or `libresprite://skills/pixel-art`.
 - For animation, read [.agents/skills/pixel-animation/SKILL.md](.agents/skills/pixel-animation/SKILL.md).
   Clients without filesystem skill discovery can read MCP resource
   `libresprite://skills/pixel-animation`. MCP also advertises shared onboarding
