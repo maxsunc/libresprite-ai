@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Create an unsigned Windows x64 PRIVATE REVIEW ZIP, never install or overwrite. GPLv2.
-
-shortcut: third-party corresponding source/license compatibility is not audited,
-complete that audit and bundle the required sources before public redistribution.
-"""
+"""Package the Windows x64 editor and local MCP server. GPLv2."""
 import argparse
 import hashlib
 import importlib.util
@@ -30,8 +26,10 @@ def pe_imports(text):
     return names
 
 
-def dll_closure(executable, prefix, inspect, system):
+def dll_closure(executable, prefix, inspect, system, overlay=None):
     libraries = {p.name.lower(): p for p in (prefix / "bin").glob("*.dll")}
+    if overlay:
+        libraries.update({p.name.lower(): p for p in (overlay / "bin").glob("*.dll")})
     pending, result = [executable], {}
     while pending:
         binary = pending.pop()
@@ -53,7 +51,31 @@ def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def build(output, prefix, node, node_license):
+# Restrict MSYS2 runtime dependencies to the GCC runtime (with runtime
+# exception), winpthreads and the permissively licensed graphics/XML stack.
+RUNTIME = re.compile(
+    r"(libgcc_s_seh-1|libstdc[+][+]-6|libwinpthread-1|libpng16-16|zlib1|libjpeg-8|"
+    r"libturbojpeg|libgif-7|libpixman-1-0|libtinyxml2-\d+|sdl2|sdl3)\.dll"
+)
+
+
+def check_release_dlls(dlls, overlay):
+    required = {"freetype", "curl", "archive", "sdl2_image"}
+    for dll in dlls:
+        name = dll.name.lower()
+        if dll.parent == overlay / "bin":
+            library = re.fullmatch(r"(?:lib)?(freetype|curl|archive|sdl2_image)(?:-\d+)?\.dll", name)
+            if library:
+                required.discard(library[1])
+                continue
+        elif RUNTIME.fullmatch(name):
+            continue
+        raise RuntimeError(f"Unexpected runtime dependency: {dll}")
+    if required:
+        raise RuntimeError(f"Missing release libraries: {sorted(required)}")
+
+
+def build(output, prefix, node, node_license, release=False):
     if os.name != "nt":
         raise RuntimeError("Build this package on native Windows x64")
     zip_path = Path(str(output) + ".zip")
@@ -72,12 +94,16 @@ def build(output, prefix, node, node_license):
             raise RuntimeError(f"Expected x64 PE executable/library: {binary}")
         return pe_imports(run(objdump, "-p", binary))
 
-    binaries = dll_closure(native, prefix, inspect, system)
+    deps = ROOT / "build/windows-release"
+    overlay = deps / "install" if release else None
+    binaries = dll_closure(native, prefix, inspect, system, overlay)
     # MSYS2 SDL2-compat loads SDL3 dynamically, outside the PE import table.
     sdl2 = prefix / "bin/SDL2.dll"
     if sdl2.is_file() and b"SDL3.dll" in sdl2.read_bytes():
         binaries += dll_closure(prefix / "bin/SDL3.dll", prefix, inspect, system)
     node_binaries = dll_closure(node, prefix, inspect, system)
+    if release:
+        check_release_dlls([p for p in binaries + node_binaries if p not in (native, node)], overlay)
     spec = importlib.util.spec_from_file_location("mac_packager", ROOT / "scripts/package-macos.py")
     source = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(source)
@@ -106,6 +132,9 @@ def build(output, prefix, node, node_license):
         for name in ("start-mcp.cmd", "doctor.cmd"):
             shutil.copyfile(ROOT / "scripts/package" / name, stage / name)
         shutil.copyfile(ROOT / "scripts/package/START-HERE-WINDOWS.md", stage / "START-HERE.md")
+        if not release:
+            with (stage / "START-HERE.md").open("a", encoding="utf8") as notice:
+                notice.write("\n**Private review only. Do not redistribute this package.**\n")
         shutil.copytree(ROOT / "docs", stage / "docs")
         shutil.copytree(ROOT / "examples/mcp", stage / "examples")
         shutil.copytree(ROOT / ".agents/skills", stage / ".agents/skills")
@@ -129,9 +158,12 @@ def build(output, prefix, node, node_license):
         (licenses / "msys2-packages.json").write_text(json.dumps(packages, indent=2), encoding="utf8")
         sources = stage / "sources"
         sources.mkdir()
+        if release:
+            shutil.copytree(deps / "sources", sources / "dependencies")
+            shutil.copytree(deps / "licenses", licenses / "dependencies")
         source.archive_source(ROOT, sources / "libresprite-ai-source.tar.gz", names)
         manifest = {"version": version, "platform": "win32-x64", "minimumWindows": "Windows 11 x64 (review target)",
-                    "distribution": "PRIVATE REVIEW ONLY: third-party source/license audit pending; do not publicly redistribute this binary package",
+                    "distribution": "public test build" if release else "PRIVATE REVIEW ONLY: third-party source/license audit pending; do not publicly redistribute this binary package",
                     "signing": "unsigned", "node": info, "source": source.source_provenance(ROOT),
                     "nativeDLLs": sorted({p.name for p in binaries if p != native})}
         (stage / "package-manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
@@ -141,12 +173,17 @@ def build(output, prefix, node, node_license):
         archive = Path(shutil.make_archive(str(Path(scratch) / output.name), "zip", root_dir=stage.parent, base_dir=stage.name))
         shutil.move(str(stage), output)
         shutil.move(str(archive), zip_path)
+    if release:
+        print(f"Unsigned test package: {zip_path}")
+        return
     print(f"Private review package: {output}\nZIP: {zip_path}\nUnsigned; do not publicly redistribute before the third-party licensing/source audit.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--private-review", action="store_true", required=True, help="Acknowledge this is not a redistributable public release")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--release", action="store_true", help="Use scripts/build-windows-release.sh dependencies")
+    mode.add_argument("--private-review", action="store_true", help="Acknowledge this is not a redistributable public release")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--prefix", type=Path, help="MSYS2 UCRT64 prefix (defaults to the gcc.exe installation prefix)")
     parser.add_argument("--node", type=Path, default=Path(shutil.which("node") or "node.exe"))
@@ -157,7 +194,7 @@ def main():
         parser.error("Supply --prefix C:\\msys64\\ucrt64 or run from the UCRT64 shell")
     prefix = (args.prefix or Path(gcc).parent.parent).resolve()
     version = json.loads((ROOT / "package.json").read_text())["version"]
-    build((args.output or ROOT / f"build/packages/libresprite-ai-{version}-windows-x64").resolve(), prefix, args.node.resolve(), args.node_license)
+    build((args.output or ROOT / f"build/packages/libresprite-ai-{version}-windows-x64").resolve(), prefix, args.node.resolve(), args.node_license, args.release)
 
 
 if __name__ == "__main__":

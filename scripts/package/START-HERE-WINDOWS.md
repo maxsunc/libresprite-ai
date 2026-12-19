@@ -1,9 +1,7 @@
-# LibreSprite AI MCP — Windows x64 private review package
+# LibreSprite AI MCP — Windows x64 test package
 
-Independent modified LibreSprite, not an official LibreSprite release. This
-unsigned package is **private-review-only** pending the third-party license and
-corresponding-source audit. Do not publicly redistribute it. Windows 11 x64 is
-the initial review target. Only run a package whose source/origin you trust.
+This independent, unsigned LibreSprite build targets Windows 11 x64.
+Only run a package whose source and origin you trust.
 
 1. Extract the whole folder into a location you control; keep the executable,
    DLLs, `data/`, `mcp/`, `.agents/`, docs, licenses and sources together.
