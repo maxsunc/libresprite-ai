@@ -25,6 +25,20 @@ before committing edits. Optional local model drafts are disabled by default.
 | --- | --- | --- |
 | <img src="examples/animations/amalgamation.gif" alt="The Amalgamation walks, winds up, and bursts" width="192"> | <img src="examples/animations/mage-stomp.gif" alt="A mage raises a foot and stomps" width="192"> | <img src="examples/animations/mage-run.gif" alt="A mage runs in a forward-leaning loop" width="192"> |
 
+| Mawbound | Marrow Stalker | Penitent |
+| --- | --- | --- |
+| <img src="examples/animations/mawbound.gif" alt="Mawbound idles, walks on its knuckles, and lunges with snapping rib teeth" width="256"> | <img src="examples/animations/marrow-stalker.gif" alt="Marrow Stalker idles, scuttles, and pounces with its hanging skull" width="256"> | <img src="examples/animations/penitent.gif" alt="Penitent prays, crawls, and reveals an eye that releases a red burst" width="256"> |
+
+![Mage idle sprite sheet](examples/sprites/mage-idle.png)
+
+![Mage glide sprite sheet](examples/sprites/mage-glide.png)
+
+![Mage volley sprite sheet](examples/sprites/mage-volley.png)
+
+![Mage call-down sprite sheet](examples/sprites/mage-call-down.png)
+
+![Mage hand-seal sprite sheet](examples/sprites/mage-hand-seal.png)
+
 ## Get started
 
 Clone the source:
