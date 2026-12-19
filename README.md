@@ -29,15 +29,7 @@ before committing edits. Optional local model drafts are disabled by default.
 | --- | --- | --- |
 | <img src="examples/animations/mawbound.gif" alt="Mawbound idles, walks on its knuckles, and lunges with snapping rib teeth" width="256"> | <img src="examples/animations/marrow-stalker.gif" alt="Marrow Stalker idles, scuttles, and pounces with its hanging skull" width="256"> | <img src="examples/animations/penitent.gif" alt="Penitent prays, crawls, and reveals an eye that releases a red burst" width="256"> |
 
-![Mage idle sprite sheet](examples/sprites/mage-idle.png)
-
-![Mage glide sprite sheet](examples/sprites/mage-glide.png)
-
-![Mage volley sprite sheet](examples/sprites/mage-volley.png)
-
-![Mage call-down sprite sheet](examples/sprites/mage-call-down.png)
-
-![Mage hand-seal sprite sheet](examples/sprites/mage-hand-seal.png)
+![Mage idle, glide, volley, call-down and hand-seal animations](examples/animations/mage-all.gif)
 
 ## Get started
 
