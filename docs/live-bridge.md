@@ -74,7 +74,7 @@ See [skill setup/migration](setup.md#4-optional-shared-skills).
 
 On Windows, the development executable ends in `.exe` and the default endpoint
 is a per-user/location `\\\\.\\pipe\\libresprite-ai-…` named pipe, not a socket file.
-The private-review package includes Node and resolves its bundled `.exe` automatically.
+The Windows package includes Node and resolves its bundled `.exe` automatically.
 See [Windows setup and packaging](windows.md); Unix permission/path-length rules
 below apply only to macOS/Linux.
 

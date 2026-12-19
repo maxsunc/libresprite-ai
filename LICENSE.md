@@ -21,8 +21,8 @@ Retain these licenses, copyright notices, and modification notices when
 redistributing the source. For modified editor binaries, provide complete
 corresponding source and build information in accordance with GPLv2, along with
 the notices required by the dependencies you distribute. A repository URL or a
-credit line alone is not a substitute for those requirements. This project does
-not currently distribute prebuilt application bundles.
+credit line alone is not a substitute for those requirements. Test builds include project source and build information in
+`sources/` alongside the binaries.
 
 ## Artwork
 

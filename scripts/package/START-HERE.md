@@ -1,12 +1,10 @@
-# LibreSprite AI MCP — Apple Silicon review package
+# LibreSprite AI MCP — Apple Silicon test package
 
 An independent modified LibreSprite build, not an official LibreSprite release.
 No installer, administrator access, Homebrew, or native compiler is needed to run
-the editor. **Node.js 20+ is required for MCP.** See the package manifest for the
+the editor. **Node.js is bundled for MCP.** See the package manifest for the
 minimum macOS version; it is the highest requirement of the bundled libraries.
 The manifest and `docs/live-bridge.md` identify the bundled version/tool catalog.
-For the v0.12.0 refresh, see `docs/testing-package-v0.12.md` for package-specific
-tests of inspection, correction and pixel-region workflows.
 
 1. Keep the extracted folder together in a writable location you control.
    Double-click **LibreSprite AI.app** for ordinary editing without agent access.
@@ -49,8 +47,8 @@ python3 "/absolute/path/to/package/verify-package.py"
 codesign --verify --deep --strict "/absolute/path/to/package/LibreSprite AI.app"
 ```
 
-The ZIP's adjacent `.sha256` file checks the archive as a whole. These checks do
-not authenticate a publisher. This review package is not a signed public release.
+Use the SHA-256 checksum on the release page to check the ZIP. These checks do
+not authenticate a publisher. The app is ad-hoc signed and unnotarized.
 
 ## Source and notices
 

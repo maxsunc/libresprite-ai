@@ -1,4 +1,4 @@
-# Windows x64 — experimental private review
+# Windows x64 — portable test build
 
 The modified editor and its MCP server now have a native Windows implementation.
 The first target is **Windows 11 x64**; Windows ARM64, older Windows versions,
@@ -11,7 +11,7 @@ are rejected and another editor cannot replace an occupied pipe name. Editing
 still starts paused. Disconnect pauses the editor without closing it or losing
 unsaved artwork. macOS/Linux keep their existing Unix-socket transport.
 
-## Using a portable review package
+## Using a portable package
 
 1. Extract the entire ZIP to a writable local folder. Keep `data/`, the DLLs and
    `mcp/` beside `LibreSprite-AI.exe`; do not copy just the executable.
@@ -149,11 +149,25 @@ pen workflow has been tested.
 
 ## Building the standalone ZIP
 
-After the native and TypeScript builds, run from UCRT64:
+For the test build use a clean checkout with the UCRT64 packages listed in
+[the Windows workflow](../.github/workflows/windows-package.yml). From UCRT64 run
 
 ```sh
-python scripts/package-windows.py --private-review
+npm ci
+npm run build
+bash scripts/build-windows-release.sh
+python scripts/package-windows.py --release --output build/packages/LibreSprite-AI-windows-x64
 ```
+
+The release build uses pinned FreeType (GPLv2 option), SDL2_image, libarchive
+and curl sources. It uses Windows Schannel for HTTPS. The ZIP includes those
+archives, their notices and the build script. The separate GNU libiconv DLL
+uses LGPL 2.1 or later. Its matching MSYS2 archive in `sources/dependencies/`
+includes the upstream source, patches and PKGBUILD. See
+`licenses/msys2/libiconv/COPYING.LIB`. The packager checks the recursive
+DLL list against the release libraries and the permitted graphics, XML and
+compiler runtimes. Review any new dependencies before updating this list.
+This software is based in part on the work of the Independent JPEG Group.
 
 Or from PowerShell, specify `--prefix C:\msys64\ucrt64`. The builder copies a
 native Windows x64 Node runtime from PATH (override with `--node`), checks PE
@@ -177,10 +191,6 @@ Optional developer integrity check (requires Python):
 python 'C:/some moved folder/LibreSprite-AI/verify-package.py'
 ```
 
-**Private review only, not a public binary release.** Corresponding third-party
-sources and the compatibility of all MSYS2 DLL licenses with this GPL-2.0-only
-fork must be audited before distributing binaries publicly. In particular, modern
-MSYS2 dependencies can introduce libraries/licenses beyond this project's macOS
-package policy. Bundled notices/metadata and this project's source snapshot are
-not a substitute for that audit or all required corresponding sources. Code
-signing and a complete visible-GUI regression pass are also release work.
+For local development with the regular MSYS2 builds, use
+`python scripts/package-windows.py --private-review`. Keep these builds private.
+They omit the release dependency checks and third-party sources.

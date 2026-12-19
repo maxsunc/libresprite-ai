@@ -34,3 +34,42 @@ class WindowsPackagingTest(unittest.TestCase):
             imports["b.dll"].append("not-installed.dll")
             with self.assertRaisesRegex(RuntimeError, "Unresolved runtime DLL"):
                 PACKAGE.dll_closure(exe, prefix, lambda p: imports[p.name], system)
+
+    def test_release_uses_only_selected_libraries(self):
+        overlay = Path("custom")
+        binaries = [overlay / "bin" / name for name in
+                    ("libfreetype-6.dll", "libcurl-4.dll", "libarchive.dll", "SDL2_image.dll")]
+        binaries.extend(Path("ucrt64/bin") / name for name in ("SDL2.dll", "libstdc++-6.dll", "libz-1.dll", "libtinyxml2.dll", "libiconv-2.dll"))
+        owners = {p.name.lower(): "test-package" for p in binaries}
+        PACKAGE.check_release_dlls(binaries, overlay, owners)
+        with self.assertRaisesRegex(RuntimeError, "Unexpected runtime"):
+            PACKAGE.check_release_dlls(binaries, overlay, {})
+        with self.assertRaisesRegex(RuntimeError, "Missing release"):
+            PACKAGE.check_release_dlls(binaries[1:], overlay, owners)
+        for extra in ("ucrt64/bin/libcurl-4.dll", "ucrt64/bin/unknown.dll", "custom/bin/unknown.dll"):
+            with self.assertRaisesRegex(RuntimeError, "Unexpected runtime"):
+                PACKAGE.check_release_dlls([*binaries, Path(extra)], overlay, owners)
+
+    def test_ucrt_runtime_ownership(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory) / "ucrt64"
+            for package, dll in (("zlib", "libz-1.dll"), ("other", "libpng16-16.dll")):
+                name = "mingw-w64-ucrt-x86_64-" + package
+                record = prefix.parent / "var/lib/pacman/local" / (name + "-1.0-1")
+                record.mkdir(parents=True)
+                (record / "desc").write_text(f"%NAME%\n{name}\n\n%VERSION%\n1.0-1\n")
+                (record / "files").write_text(f"%FILES%\nucrt64/bin/{dll}\nucrt64/include/example.h\n")
+            self.assertEqual(PACKAGE.runtime_owners(prefix), {"libz-1.dll": "mingw-w64-ucrt-x86_64-zlib"})
+
+    def test_overlay_takes_precedence_over_generic_runtime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prefix, overlay = root / "ucrt64", root / "release"
+            for location in (prefix, overlay):
+                (location / "bin").mkdir(parents=True)
+                (location / "bin/libcurl-4.dll").touch()
+            exe = root / "editor.exe"
+            def inspect(path):
+                return ["libcurl-4.dll"] if path == exe else []
+            result = PACKAGE.dll_closure(exe, prefix, inspect, root, overlay)
+            self.assertEqual(result, [exe, overlay / "bin/libcurl-4.dll"])
