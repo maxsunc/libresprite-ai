@@ -94,6 +94,6 @@ three Elderash sprite sheets: `Amalgamation_Full_Animation_Fixed.png`,
 The showcase also includes Mawbound, Marrow Stalker and Penitent animations
 created through LibreSprite AI MCP using Elderash's Reaper Boss, Skull,
 Amalgamation and 3Skulls sprites as art-style references.
-The mage sprite sheets show Elderash's idle, glide, volley, call-down and hand-seal animations.
+The combined mage GIF shows Elderash's idle, glide, volley, call-down and hand-seal animations.
 The original reference sheets and the local working artwork collection are not included.
 Independently created artwork is not automatically GPL-licensed by using the editor.
