@@ -50,6 +50,17 @@ class WindowsPackagingTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Unexpected runtime"):
                 PACKAGE.check_release_dlls([*binaries, Path(extra)], overlay, owners)
 
+    def test_ucrt_runtime_ownership(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prefix = Path(directory) / "ucrt64"
+            for package, dll in (("zlib", "libz-1.dll"), ("other", "libpng16-16.dll")):
+                name = "mingw-w64-ucrt-x86_64-" + package
+                record = prefix.parent / "var/lib/pacman/local" / (name + "-1.0-1")
+                record.mkdir(parents=True)
+                (record / "desc").write_text(f"%NAME%\n{name}\n\n%VERSION%\n1.0-1\n")
+                (record / "files").write_text(f"%FILES%\nucrt64/bin/{dll}\nucrt64/include/example.h\n")
+            self.assertEqual(PACKAGE.runtime_owners(prefix), {"libz-1.dll": "mingw-w64-ucrt-x86_64-zlib"})
+
     def test_overlay_takes_precedence_over_generic_runtime(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
