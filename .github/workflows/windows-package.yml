@@ -1,6 +1,8 @@
 name: Windows test build
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/test-builds]
 
 permissions:
   contents: read
@@ -35,16 +37,22 @@ jobs:
             mingw-w64-ucrt-x86_64-SDL2
             mingw-w64-ucrt-x86_64-tinyxml2
             mingw-w64-ucrt-x86_64-zlib
-      - name: Build and test the portable package
+      - name: Compile the Windows editor and MCP server
         shell: msys2 {0}
         env:
-          LIBRESPRITE_TEST_HEADLESS: '1'
           PYTHONUTF8: '1'
         run: |
           set -euo pipefail
           npm ci
           npm run build
           bash scripts/build-windows-release.sh
+      - name: Verify Windows DLLs and exercise all MCP tools
+        shell: msys2 {0}
+        env:
+          LIBRESPRITE_TEST_HEADLESS: '1'
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
           package=build/packages/LibreSprite-AI-windows-x64
           python scripts/package-windows.py --release --output "$package"
           python "$package/verify-package.py"

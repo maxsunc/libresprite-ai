@@ -161,7 +161,10 @@ python scripts/package-windows.py --release --output build/packages/LibreSprite-
 
 The release build uses pinned FreeType (GPLv2 option), SDL2_image, libarchive
 and curl sources. It uses Windows Schannel for HTTPS. The ZIP includes those
-archives, their notices and the build script. The packager checks the recursive
+archives, their notices and the build script. The separate GNU libiconv DLL
+uses LGPL 2.1 or later. Its matching MSYS2 archive in `sources/dependencies/`
+includes the upstream source, patches and PKGBUILD. See
+`licenses/msys2/libiconv/COPYING.LIB`. The packager checks the recursive
 DLL list against the release libraries and the permitted graphics, XML and
 compiler runtimes. Review any new dependencies before updating this list.
 This software is based in part on the work of the Independent JPEG Group.

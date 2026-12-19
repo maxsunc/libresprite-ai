@@ -26,6 +26,12 @@ dependency() {
   cmake --build "$source-build" --target install --parallel 4
 }
 
+# The separate MSYS2 libiconv DLL needs its matching build recipe and sources.
+iconv=mingw-w64-libiconv-1.19.1-1.src.tar.zst
+if [[ ! -f "$root/sources/$iconv" ]]; then
+  curl --retry 3 -fsSL "https://repo.msys2.org/mingw/sources/$iconv" -o "$root/sources/$iconv"
+fi
+
 dependency freetype 93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5 \
   https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.xz LICENSE.TXT \
   -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BROTLI=ON -DFT_DISABLE_PNG=ON

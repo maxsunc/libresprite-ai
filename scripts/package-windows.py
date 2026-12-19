@@ -52,20 +52,22 @@ def digest(path):
 
 
 # Restrict MSYS2 runtime dependencies to the GCC runtime (with runtime
-# exception), winpthreads and the permissively licensed graphics/XML stack.
+# exception), winpthreads, LGPL libiconv and the graphics/XML stack.
 RUNTIME = re.compile(
     r"(libgcc_s_seh-1|libstdc[+][+]-6|libwinpthread-1|libpng16-16|zlib1|libz-1|libjpeg-8|"
-    r"libturbojpeg|libgif-7|libpixman-1-0|libtinyxml2(?:-\d+)?|sdl2|sdl3)\.dll"
+    r"libturbojpeg|libgif-7|libiconv-2|libpixman-1-0|libtinyxml2(?:-\d+)?|sdl2|sdl3)\.dll"
 )
 
 
 def runtime_owners(prefix):
     # Use pacman's installed files database, not a network lookup or PATH.
     owners = {}
-    allowed = {"libgcc", "libstdc++", "gcc-libs", "libwinpthread", "giflib", "zlib",
+    allowed = {"libgcc", "libstdc++", "gcc-libs", "libiconv", "libwinpthread", "giflib", "zlib",
                "libpng", "libjpeg-turbo", "pixman", "tinyxml2", "sdl2-compat", "sdl3"}
     for desc in (prefix.parent / "var/lib/pacman/local").glob("mingw-w64-ucrt-x86_64-*/desc"):
         name = desc.read_text(encoding="utf8").split("%NAME%\n")[1].splitlines()[0]
+        if name.endswith("-libiconv") and desc.parent.name != name + "-1.19.1-1":
+            raise RuntimeError("Update the matching libiconv source archive before packaging")
         if name.removeprefix("mingw-w64-ucrt-x86_64-") not in allowed:
             continue
         for filename in desc.with_name("files").read_text(encoding="utf8").splitlines():
@@ -120,6 +122,9 @@ def build(output, prefix, node, node_license, release=False):
     if release:
         dlls = [p for p in binaries + node_binaries if p not in (native, node)]
         print("Runtime DLLs:", sorted({p.name for p in dlls}))
+        iconv_source = deps / "sources/mingw-w64-libiconv-1.19.1-1.src.tar.zst"
+        if digest(iconv_source) != "ed46bb1b524ad9bd9d843091bf7b18ab23e5cd21fef6de743c8c943bdc11dabe":
+            raise RuntimeError("Unexpected MSYS2 libiconv source archive")
         owners = runtime_owners(prefix)
         check_release_dlls(dlls, overlay, owners)
     spec = importlib.util.spec_from_file_location("mac_packager", ROOT / "scripts/package-macos.py")

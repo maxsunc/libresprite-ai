@@ -39,7 +39,7 @@ class WindowsPackagingTest(unittest.TestCase):
         overlay = Path("custom")
         binaries = [overlay / "bin" / name for name in
                     ("libfreetype-6.dll", "libcurl-4.dll", "libarchive.dll", "SDL2_image.dll")]
-        binaries.extend(Path("ucrt64/bin") / name for name in ("SDL2.dll", "libstdc++-6.dll", "libz-1.dll", "libtinyxml2.dll"))
+        binaries.extend(Path("ucrt64/bin") / name for name in ("SDL2.dll", "libstdc++-6.dll", "libz-1.dll", "libtinyxml2.dll", "libiconv-2.dll"))
         owners = {p.name.lower(): "test-package" for p in binaries}
         PACKAGE.check_release_dlls(binaries, overlay, owners)
         with self.assertRaisesRegex(RuntimeError, "Unexpected runtime"):
