@@ -54,12 +54,27 @@ def digest(path):
 # Restrict MSYS2 runtime dependencies to the GCC runtime (with runtime
 # exception), winpthreads and the permissively licensed graphics/XML stack.
 RUNTIME = re.compile(
-    r"(libgcc_s_seh-1|libstdc[+][+]-6|libwinpthread-1|libpng16-16|zlib1|libjpeg-8|"
-    r"libturbojpeg|libgif-7|libpixman-1-0|libtinyxml2-\d+|sdl2|sdl3)\.dll"
+    r"(libgcc_s_seh-1|libstdc[+][+]-6|libwinpthread-1|libpng16-16|zlib1|libz-1|libjpeg-8|"
+    r"libturbojpeg|libgif-7|libpixman-1-0|libtinyxml2(?:-\d+)?|sdl2|sdl3)\.dll"
 )
 
 
-def check_release_dlls(dlls, overlay):
+def runtime_owners(prefix):
+    # Use pacman's installed files database, not a network lookup or PATH.
+    owners = {}
+    allowed = {"libgcc", "libstdc++", "gcc-libs", "libwinpthread", "giflib", "zlib",
+               "libpng", "libjpeg-turbo", "pixman", "tinyxml2", "sdl2-compat", "sdl3"}
+    for desc in (prefix.parent / "var/lib/pacman/local").glob("mingw-w64-ucrt-x86_64-*/desc"):
+        name = desc.read_text(encoding="utf8").split("%NAME%\n")[1].splitlines()[0]
+        if name.removeprefix("mingw-w64-ucrt-x86_64-") not in allowed:
+            continue
+        for filename in desc.with_name("files").read_text(encoding="utf8").splitlines():
+            if filename.startswith("ucrt64/bin/") and filename.lower().endswith(".dll"):
+                owners[filename.split("/")[-1].lower()] = name
+    return owners
+
+
+def check_release_dlls(dlls, overlay, owners):
     required = {"freetype", "curl", "archive", "sdl2_image"}
     for dll in dlls:
         name = dll.name.lower()
@@ -68,7 +83,7 @@ def check_release_dlls(dlls, overlay):
             if library:
                 required.discard(library[1])
                 continue
-        elif RUNTIME.fullmatch(name):
+        elif RUNTIME.fullmatch(name) and name in owners:
             continue
         raise RuntimeError(f"Unexpected runtime dependency: {dll}")
     if required:
@@ -103,7 +118,10 @@ def build(output, prefix, node, node_license, release=False):
         binaries += dll_closure(prefix / "bin/SDL3.dll", prefix, inspect, system)
     node_binaries = dll_closure(node, prefix, inspect, system)
     if release:
-        check_release_dlls([p for p in binaries + node_binaries if p not in (native, node)], overlay)
+        dlls = [p for p in binaries + node_binaries if p not in (native, node)]
+        print("Runtime DLLs:", sorted({p.name for p in dlls}))
+        owners = runtime_owners(prefix)
+        check_release_dlls(dlls, overlay, owners)
     spec = importlib.util.spec_from_file_location("mac_packager", ROOT / "scripts/package-macos.py")
     source = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(source)
@@ -159,6 +177,8 @@ def build(output, prefix, node, node_license, release=False):
         sources = stage / "sources"
         sources.mkdir()
         if release:
+            # MSYS2 giflib 6.1.3 omits upstream COPYING from the installed tree.
+            shutil.copyfile(ROOT / "scripts/package/giflib-COPYING.txt", licenses / "giflib-COPYING.txt")
             shutil.copytree(deps / "sources", sources / "dependencies")
             shutil.copytree(deps / "licenses", licenses / "dependencies")
         source.archive_source(ROOT, sources / "libresprite-ai-source.tar.gz", names)
@@ -166,6 +186,8 @@ def build(output, prefix, node, node_license, release=False):
                     "distribution": "public test build" if release else "PRIVATE REVIEW ONLY: third-party source/license audit pending; do not publicly redistribute this binary package",
                     "signing": "unsigned", "node": info, "source": source.source_provenance(ROOT),
                     "nativeDLLs": sorted({p.name for p in binaries if p != native})}
+        if release:
+            manifest["runtimePackages"] = {p.name: owners[p.name.lower()] for p in dlls if p.parent != overlay / "bin"}
         (stage / "package-manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
         shutil.copyfile(ROOT / "scripts/package/verify-package.py", stage / "verify-package.py")
         files = {p.relative_to(stage).as_posix(): digest(p) for p in sorted(stage.rglob("*")) if p.is_file()}

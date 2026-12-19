@@ -1,6 +1,8 @@
 name: Windows test build
 on:
   workflow_dispatch:
+  push:
+    branches: [codex/test-builds]
 
 permissions:
   contents: read

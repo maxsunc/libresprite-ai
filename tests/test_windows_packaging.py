@@ -39,13 +39,16 @@ class WindowsPackagingTest(unittest.TestCase):
         overlay = Path("custom")
         binaries = [overlay / "bin" / name for name in
                     ("libfreetype-6.dll", "libcurl-4.dll", "libarchive.dll", "SDL2_image.dll")]
-        binaries.extend(Path("ucrt64/bin") / name for name in ("SDL2.dll", "libstdc++-6.dll", "zlib1.dll"))
-        PACKAGE.check_release_dlls(binaries, overlay)
+        binaries.extend(Path("ucrt64/bin") / name for name in ("SDL2.dll", "libstdc++-6.dll", "libz-1.dll", "libtinyxml2.dll"))
+        owners = {p.name.lower(): "test-package" for p in binaries}
+        PACKAGE.check_release_dlls(binaries, overlay, owners)
+        with self.assertRaisesRegex(RuntimeError, "Unexpected runtime"):
+            PACKAGE.check_release_dlls(binaries, overlay, {})
         with self.assertRaisesRegex(RuntimeError, "Missing release"):
-            PACKAGE.check_release_dlls(binaries[1:], overlay)
+            PACKAGE.check_release_dlls(binaries[1:], overlay, owners)
         for extra in ("ucrt64/bin/libcurl-4.dll", "ucrt64/bin/unknown.dll", "custom/bin/unknown.dll"):
             with self.assertRaisesRegex(RuntimeError, "Unexpected runtime"):
-                PACKAGE.check_release_dlls([*binaries, Path(extra)], overlay)
+                PACKAGE.check_release_dlls([*binaries, Path(extra)], overlay, owners)
 
     def test_overlay_takes_precedence_over_generic_runtime(self):
         with tempfile.TemporaryDirectory() as directory:
