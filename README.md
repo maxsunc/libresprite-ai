@@ -8,9 +8,24 @@ Draw and animate pixel art alongside an AI agent in a real LibreSprite window.
 Watch the agent work, pause it when you want to take over, and undo its edits
 with the editor's normal Undo command.
 
-**Source alpha — v0.13.0.** An independent LibreSprite fork, not an official
-release. The project code is [GPL-2.0-only](LICENSE.md). Build it from source and
-bring a compatible AI client; there’s no public installer or bundled AI model.
+## Download the alpha
+
+| Platform | Portable ZIP | Run setup from the extracted folder |
+| --- | --- | --- |
+| macOS 26+ · Apple Silicon | [Download for Mac](https://github.com/maxsunc/libresprite-ai/releases/download/v0.13.0-alpha.1/LibreSprite-AI-macos-arm64.zip) | Terminal · `bash mcp/start-mcp.sh --setup` |
+| Windows 11 · x64 | [Download for Windows](https://github.com/maxsunc/libresprite-ai/releases/download/v0.13.0-alpha.1/LibreSprite-AI-windows-x64.zip) | PowerShell · `.\start-mcp.cmd --setup` |
+
+Extract the whole ZIP and keep the folder together. Both downloads include the
+editor, MCP server, Node.js and agent skills. Open the app for manual editing,
+or run setup to connect your own [MCP client and model](docs/setup.md).
+No compiler or npm install is needed.
+
+The Mac build is ad-hoc signed and unnotarized. The Windows build is unsigned.
+Your OS may show a warning. Check the [release notes and checksums](https://github.com/maxsunc/libresprite-ai/releases/tag/v0.13.0-alpha.1)
+before opening the app. Test with copies of your artwork.
+
+**Source alpha — v0.13.0.** This independent LibreSprite fork is
+[GPL-2.0-only](LICENSE.md). [Build from source](#build-from-source).
 
 ## Design and review sprites
 
@@ -31,7 +46,7 @@ before committing edits. Optional local model drafts are disabled by default.
 
 ![Mage idle, glide, volley, call-down and hand-seal animations](examples/animations/mage-all.gif)
 
-## Get started
+## Build from source
 
 Clone the source:
 

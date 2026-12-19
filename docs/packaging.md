@@ -1,16 +1,9 @@
 # Apple Silicon packaging and setup
 
-The **v0.12.0 package refresh** bundles the current native editor and matching
-**67-tool MCP server**, including animation inspection/correction, exact pixel
-reads, mask extraction and atomic stamping. Rebuilding does not upgrade an old
-package or an already-running editor: use the new folder/app/server together.
-See [the v0.12 package checklist](testing-package-v0.12.md) for relocated tests.
-
-The earlier v0.9.0 package was **user-tested and approved on 2026-10-09** and
-remains unchanged. The new package is a separate local review build, not an
-installed, published or notarized release. Native-CI/Linux work was skipped at the
-user's request; existing macOS/Ubuntu MCP/helper CI is unchanged. Binary publication
-and Developer ID signing/notarization require separate authorization.
+[Download the Apple Silicon ZIP](https://github.com/maxsunc/libresprite-ai#download-the-alpha)
+for macOS 26 or newer. Extract the whole folder, then run
+`bash mcp/start-mcp.sh --setup` in that folder. Node.js is included.
+The app is ad-hoc signed and has not been notarized.
 
 ## Build a package
 
@@ -30,12 +23,12 @@ nothing and never closes/restarts existing editors. It refuses an existing outpu
 directory, ZIP, or checksum file rather than replacing them. It uses an isolated
 staging directory and installs **production-only** npm packages from the lockfile
 with lifecycle scripts disabled. Network access is needed for npm and matching
-FreeType/LZ4 source (checksum-verified, cached under ignored `.cache/packaging-source/`).
+FreeType/LZ4 source and the official Node.js runtime (checksum-verified, cached under ignored `.cache/packaging-source/`).
 
 Outputs under `build/packages/` (ignored/private until explicitly published):
 
 ```text
-libresprite-ai-mcp-0.12.0-macos-arm64/
+libresprite-ai-mcp-0.13.0-macos-arm64/
   LibreSprite AI.app/
     Contents/MacOS/libresprite
     Contents/Frameworks/         # complete non-system dynamic library closure
@@ -43,6 +36,7 @@ libresprite-ai-mcp-0.12.0-macos-arm64/
     Contents/Resources/Licenses/
     Contents/Resources/package-manifest.json
   mcp/                          # compiled server + production node_modules
+    runtime/                    # Apple Silicon Node.js and its LICENSE
     start-mcp.sh
     doctor.sh
   sources/                      # exact project snapshot, FreeType/LZ4, recipes/manifest
@@ -53,8 +47,8 @@ libresprite-ai-mcp-0.12.0-macos-arm64/
   START-HERE.md
   checksums.json
   verify-package.py
-libresprite-ai-mcp-0.12.0-macos-arm64.zip
-libresprite-ai-mcp-0.12.0-macos-arm64.zip.sha256
+libresprite-ai-mcp-0.13.0-macos-arm64.zip
+libresprite-ai-mcp-0.13.0-macos-arm64.zip.sha256
 ```
 
 Libraries are copied independently, rewritten to `@loader_path` references,
@@ -92,9 +86,8 @@ directory is included beside `mcp/`, and its animation skill is also exposed as 
 MCP resource. See [agent-neutral setup](setup.md) for profiles and skill installation.
 
 For manual MCP configuration: run `bash` with one argument:
-`/absolute/path/to/package/mcp/start-mcp.sh`. If the client does not inherit your
-Terminal PATH, set `LIBRESPRITE_NODE` to an absolute Node.js executable. Node.js
-is deliberately not bundled; no npm install is needed to run the packaged server.
+`/absolute/path/to/package/mcp/start-mcp.sh`. To override the bundled Node.js runtime,
+set `LIBRESPRITE_NODE` to an absolute Node.js 20+ executable.
 The existing source-build examples use `node dist/index.js`; replace that command
 with the launcher above for this package. Merge settings; do not replace personal
 configuration. If moving only the app to `/Applications`, explicitly set
@@ -109,7 +102,7 @@ Packaged defaults (overrides retain their existing meanings):
 | `LIBRESPRITE_EXECUTABLE` | sibling `LibreSprite AI.app/Contents/MacOS/libresprite` |
 | `LIBRESPRITE_ASSET_ROOT` | `~/Pictures/LibreSprite AI MCP/` |
 | `LIBRESPRITE_SOCKET` | `os.tmpdir()/lsai-<uid>/b.sock` in a private 0700 directory |
-| `LIBRESPRITE_NODE` | `node` on the client's PATH (launcher only) |
+| `LIBRESPRITE_NODE` | `mcp/runtime/node` (launcher only) |
 
 Launch creates the socket parent/assets if absent. It refuses unsafe permissions,
 overlong socket paths, or existing endpoints; never remove an endpoint without
@@ -139,14 +132,13 @@ Optional `doctor.sh --connect` reads native status and checks the bridge version
 It must not be used while an agent is actively editing: only one connection is
 allowed, and closing the diagnostic connection **pauses the editor**. This is an
 explicit opt-in side effect, never part of default diagnostics. It doesn't resume
-or retry operations. `--doctor` is CLI functionality, not another MCP tool. The
-new v0.12.0 package has 67 tools; the retained v0.9.0 package has 59 tools. See
-[the live guide](live-bridge.md) for the current source catalog.
+or retry operations. `--doctor` is CLI functionality, not another MCP tool. See
+[the live guide](live-bridge.md) for the tool catalog.
 
 ```sh
 python3 "/path/to/package/verify-package.py"
 codesign --verify --deep --strict "/path/to/package/LibreSprite AI.app"
-shasum -a 256 -c "/path/to/libresprite-ai-mcp-0.12.0-macos-arm64.zip.sha256"
+shasum -a 256 -c "/path/to/libresprite-ai-mcp-0.13.0-macos-arm64.zip.sha256"
 ```
 
 Run the ZIP checksum from the directory containing the ZIP. The file verifier

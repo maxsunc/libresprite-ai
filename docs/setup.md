@@ -11,17 +11,13 @@ end to end.
 
 ## 1. Get the editor and server
 
-This is still a **source alpha**: there are no public binary downloads or npm/npx
-installer. The modified native editor is required; stock LibreSprite cannot be
-attached. Setup only configures a built checkout or a trusted review package.
-Older review packages without `--setup` need manual configuration.
+[Download the Mac or Windows ZIP](https://github.com/maxsunc/libresprite-ai#download-the-alpha)
+and extract the whole folder. Both test builds include the modified editor,
+MCP server and Node.js. Stock LibreSprite lacks the required bridge.
 
-- **Source:** build the editor and server using the
-  [Apple Silicon macOS guide](building.md) or the [Windows x64 guide](windows.md#building-from-source).
-- **Windows x64 review package:** keep the entire extracted folder together.
-  Node is bundled; no npm, compiler or administrator access is needed to run it.
-- **Apple Silicon review package:** keep the folder together and install Node.js
-  20+. See [packaging.md](packaging.md) for macOS minimum/signing restrictions.
+- **Windows 11 x64** · See the [Windows guide](windows.md) for the unsigned build.
+- **macOS 26+ on Apple Silicon** · See the [Mac guide](packaging.md) for signing details.
+- **Source** · Follow the [macOS](building.md) or [Windows](windows.md#building-from-source) build guide.
 - **Linux:** local transport exists, but the full native workflow is not validated
   and no Linux package is provided. Intel Mac/Windows ARM64 packages are not provided.
 
@@ -33,13 +29,13 @@ From a **built source checkout**:
 npm run setup
 ```
 
-Windows **review package**, from a terminal:
+Windows **test package**, from a terminal:
 
 ```bat
 "C:\Tools\LibreSprite-AI\start-mcp.cmd" --setup
 ```
 
-macOS **review package**:
+macOS **test package**:
 
 ```sh
 bash "/path/to/package/mcp/start-mcp.sh" --setup
@@ -47,8 +43,7 @@ bash "/path/to/package/mcp/start-mcp.sh" --setup
 
 Choose a client and artwork folder. The wizard prints configuration with the
 absolute Node executable actually running setup, the server path, and explicit
-artwork/editor/endpoint settings. Windows packages therefore use bundled Node;
-macOS/source users avoid a GUI client's missing shell PATH. Keep this installation
+artwork/editor/endpoint settings. Both packages use bundled Node. Keep this installation
 in place; **rerun setup after relocating it**. Changed settings require manual
 review if an older `libresprite` entry already exists.
 

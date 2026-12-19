@@ -34,3 +34,28 @@ class WindowsPackagingTest(unittest.TestCase):
             imports["b.dll"].append("not-installed.dll")
             with self.assertRaisesRegex(RuntimeError, "Unresolved runtime DLL"):
                 PACKAGE.dll_closure(exe, prefix, lambda p: imports[p.name], system)
+
+    def test_release_uses_only_selected_libraries(self):
+        overlay = Path("custom")
+        binaries = [overlay / "bin" / name for name in
+                    ("libfreetype-6.dll", "libcurl-4.dll", "libarchive.dll", "SDL2_image.dll")]
+        binaries.extend(Path("ucrt64/bin") / name for name in ("SDL2.dll", "libstdc++-6.dll", "zlib1.dll"))
+        PACKAGE.check_release_dlls(binaries, overlay)
+        with self.assertRaisesRegex(RuntimeError, "Missing release"):
+            PACKAGE.check_release_dlls(binaries[1:], overlay)
+        for extra in ("ucrt64/bin/libcurl-4.dll", "ucrt64/bin/unknown.dll", "custom/bin/unknown.dll"):
+            with self.assertRaisesRegex(RuntimeError, "Unexpected runtime"):
+                PACKAGE.check_release_dlls([*binaries, Path(extra)], overlay)
+
+    def test_overlay_takes_precedence_over_generic_runtime(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prefix, overlay = root / "ucrt64", root / "release"
+            for location in (prefix, overlay):
+                (location / "bin").mkdir(parents=True)
+                (location / "bin/libcurl-4.dll").touch()
+            exe = root / "editor.exe"
+            def inspect(path):
+                return ["libcurl-4.dll"] if path == exe else []
+            result = PACKAGE.dll_closure(exe, prefix, inspect, root, overlay)
+            self.assertEqual(result, [exe, overlay / "bin/libcurl-4.dll"])

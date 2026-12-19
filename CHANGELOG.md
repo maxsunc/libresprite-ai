@@ -1,5 +1,11 @@
 # Development milestones
 
+## Test builds
+
+- Portable Apple Silicon and Windows x64 ZIPs include the editor, MCP server,
+  Node.js, skills, checksums, notices and project source. The Mac app uses
+  ad-hoc signing. Windows binaries are unsigned.
+
 ## Unreleased — sprite design and motion review
 
 - Portable pixel-art skill and four new default MCP tools for saved character
@@ -27,7 +33,7 @@
   initialize instructions/static guide resources for clients without skill discovery.
 - Both review-package builders include shared skills/docs/examples; Windows now has
   a package-specific start guide with working package-relative documentation links.
-- No binary publication, dependency installer, HTTP transport or claim of testing
+- No dependency installer, HTTP transport or claim of testing
   every external client/model. Existing platform/license/signing limits remain.
 
 ## Unreleased — experimental Windows x64 port (2026-11-12)
@@ -45,8 +51,8 @@
   portable-package relocation checks without MSYS2 on the runtime PATH.
 - Public, placeholder-only Pi setup instructions covering bundled Node, tool
   discovery, launch/connect/resume, artwork scope and configuration privacy.
-- Public binary redistribution remains blocked on the third-party source/license
-  audit; code signing and full manual GUI review remain outstanding.
+- The original private-review packages remain unsuitable for redistribution.
+  Public test builds use a separate dependency build and DLL checks.
 
 ## 0.13.0 — Cooperative editing (source alpha, 2026-10-14)
 

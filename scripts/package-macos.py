@@ -237,6 +237,32 @@ def verify_linkage(app):
     run("codesign", "--verify", "--deep", "--strict", app)
 
 
+def bundle_node(mcp):
+    version = "v24.24.0"
+    folder = f"node-{version}-darwin-arm64"
+    archive, _ = fetch_source({
+        "name": "Node.js",
+        "sourceURL": f"https://nodejs.org/dist/{version}/{folder}.tar.gz",
+        "mirror": None,
+        "sourceSHA256": "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14",
+    }, ROOT / ".cache/packaging-source")
+    runtime = mcp / "runtime"
+    runtime.mkdir()
+    with tarfile.open(archive) as tar:
+        for name in ("bin/node", "LICENSE"):
+            member = tar.getmember(f"{folder}/{name}")
+            if not member.isfile():
+                raise RuntimeError(f"Invalid Node.js archive member: {name}")
+            with tar.extractfile(member) as source, (runtime / Path(name).name).open("xb") as target:
+                shutil.copyfileobj(source, target)
+    node = runtime / "node"
+    node.chmod(0o755)
+    run("codesign", "--verify", "--strict", node)
+    if run(node, "-p", "process.version + '-' + process.arch").strip() != version + "-arm64":
+        raise RuntimeError("Unexpected Node.js version or architecture")
+    return version
+
+
 def build(output):
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         raise RuntimeError("Packaging currently requires native Apple Silicon macOS.")
@@ -353,6 +379,7 @@ def build(output):
         (contents / "Info.plist").write_bytes(plistlib.dumps(plist))
         mcp = stage / "mcp"
         mcp.mkdir()
+        node_version = bundle_node(mcp)
         for name in ("package.json", "package-lock.json"):
             shutil.copyfile(ROOT / name, mcp / name)
         shutil.copytree(ROOT / "dist", mcp / "dist", ignore=shutil.ignore_patterns("tests"))
@@ -370,7 +397,7 @@ def build(output):
         source_files = source_paths(ROOT)
         source_hashes = archive_source(ROOT, sources / "libresprite-ai-mcp-source.tar.gz", source_files)
         manifest = {"version": version, "protocolVersion": 1, "architecture": "arm64", "minimumMacOS": minimum,
-                    "signing": "ad-hoc; not Developer ID signed or notarized", "node": "external Node.js >=20",
+                    "signing": "ad-hoc; not Developer ID signed or notarized", "node": f"bundled Node.js {node_version}",
                     **source_provenance(ROOT),
                     "sourceFiles": source_hashes, "dependencies": dependencies,
                     "nativeInputs": {str(targets[p].relative_to(app)): digest(p) for p in libraries},
@@ -398,7 +425,7 @@ def build(output):
         os.link(staged_zip, archive)
         with Path(str(archive) + ".sha256").open("x") as stream:
             stream.write(f"{checksum}  {archive.name}\n")
-    print(f"Packaged {output}\nArchive: {archive}\nRequires Apple Silicon macOS {minimum}+ and external Node.js 20+.\nNothing installed, committed, pushed, or notarized.")
+    print(f"Packaged {output}\nArchive: {archive}\nRequires Apple Silicon macOS {minimum}+ with bundled Node.js {node_version}.\nNothing installed, committed, pushed, or notarized.")
 
 
 def main():

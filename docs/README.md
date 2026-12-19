@@ -19,8 +19,8 @@
 
 - [Native changes relative to upstream LibreSprite](native-changes.md).
 - [v0.13 cooperative-editing regression checklist](testing-v0.13.md).
-- [Apple Silicon packaging](packaging.md) and [Windows private-review packaging](windows.md#building-the-standalone-zip).
-  These are build instructions, not public downloads.
+- [Apple Silicon packaging](packaging.md) and [Windows packaging](windows.md#building-the-standalone-zip).
+  [Download test builds](https://github.com/maxsunc/libresprite-ai#download-the-alpha).
 
 <details>
 <summary>Older milestone test notes</summary>
