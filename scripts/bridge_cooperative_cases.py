@@ -88,9 +88,8 @@ def test_cooperative_edits(client, assets, smoke):
         assert apply(token)["status"] == "conflict" and state() == before
         edit("undo")
     token = prepare(operation())
-    client.request("set_paused", {"paused": True}); apply(token, "PAUSED")
-    assert client.request("interaction_state", {"documentId": identity})["paused"]
-    client.request("set_paused", {"paused": False}); assert apply(token)["status"] == "applied"
+    assert client.request("interaction_state", {"documentId": identity})["ready"]
+    assert apply(token)["status"] == "applied"
     edit("undo")
     edit("add_frame", index=1, copyFrom=0, durationMs=100)
     token = prepare(operation())
@@ -132,9 +131,9 @@ def test_cooperative_edits(client, assets, smoke):
     assert apply(tickets[0])["status"] == "applied"
     endpoint = client.socket.getpeername(); client.close()
     reconnected = type(client)(endpoint); client.__dict__.update(reconnected.__dict__)
-    assert client.request("status")["paused"]
-    client.request("set_paused", {"paused": False}); apply(tickets[1], "EDIT_TOKEN_INVALID")
-    print("PASS: conservative topology/timing/lock/canvas dependency conflicts, bounded tickets, authoritative pause, inactive/session/document guards and disconnect invalidation with no delayed edits.")
+    assert client.request("status")["connected"]
+    apply(tickets[1], "EDIT_TOKEN_INVALID")
+    print("PASS: conservative topology/timing/lock/canvas dependency conflicts, bounded tickets, inactive/session/document guards and disconnect invalidation with no delayed edits.")
 
     for mode in (8, 16):
         name = f"cooperative-native-{mode}.ase"; fixture(assets / name, mode=mode)
@@ -211,7 +210,7 @@ def exercise_gui_gestures(client, identity, layer, input):
         input.mouse(1, point, 0)
         assert not state()["ready"], state()
         refused = client.request("apply_edit", {"documentId": identity, "editToken": prepared["editToken"]}, expected_error="BUSY")
-        assert refused["error"]["data"]["notStarted"] is True and not client.request("status")["paused"]
+        assert refused["error"]["data"]["notStarted"] is True
     finally:
         input.mouse(2, point, 0)
     manual = pixel(12, 12); assert manual != 0, "Native pencil stroke did not paint; check tool/color/keybindings for this test profile."
@@ -274,11 +273,5 @@ def exercise_gui_gestures(client, identity, layer, input):
         input.mouse(2, end, 0)
     assert state()["ready"], state()
     result = client.request("apply_edit", {"documentId": identity, "editToken": prepared["editToken"]})
-    assert result["status"] in ("applied", "conflict") and not client.request("status")["paused"]
-    # Use the real editor Pause/Resume control, not a remotely manufactured latch.
-    input.click(input.control_point(state()))
-    assert client.request("status")["pausedByUser"]
-    client.request("set_paused", {"paused": False}, expected_error="USER_PAUSED")
-    input.click(input.control_point(state()))
-    assert not client.request("status")["paused"]
-    print("PASS: real held middle-button pan preserves viewport through prepare/apply; native pencil/selection/cel captures wait without pausing, disjoint edits rebase, overlaps conflict, Undo separates user/AI; pan over unfinished selection transform remains guarded; actual local Pause/Resume latch is authoritative.")
+    assert result["status"] in ("applied", "conflict")
+    print("PASS: real held middle-button pan preserves viewport through prepare/apply; native pencil/selection/cel captures wait, disjoint edits rebase, overlaps conflict, Undo separates user/AI; pan over unfinished selection transform remains guarded.")

@@ -23,7 +23,7 @@ const env = { ...process.env, LIBRESPRITE_SOCKET: path.join(directory, "s"), LIB
   LIBRESPRITE_USER_DIR: path.join(directory, "profile") };
 delete env.SDL_VIDEODRIVER;
 const transport = new StdioClientTransport({ command: process.execPath, args: [path.join(root, "dist/index.js")], env, stderr: "pipe" });
-const client = new Client({ name: "cooperative-regression", version: "0.13.0" });
+const client = new Client({ name: "cooperative-regression", version: "0.14.0" });
 let launched, driver, inputLines, held;
 async function call(method, args = {}, expectedError) {
   const response = await client.callTool({ name: `libresprite_${method}`, arguments: args });
@@ -41,14 +41,13 @@ async function input(command) {
 async function mouse(kind, point, button = 0) { await input({ action: "mouse", kind, point, button }); }
 try {
   await client.connect(transport); transport.stderr?.pipe(process.stderr);
-  assert.equal((await client.listTools()).tools.length, 74);
+  assert.equal((await client.listTools()).tools.length, 73);
   launched = await call("launch");
-  const deadline = Date.now() + 20000;
-  while (true) {
-    try { const status = await call("connect"); assert.equal(status.bridgeVersion, "0.13.0"); assert.equal(status.pid, launched.pid); break; }
-    catch (error) { if (Date.now() >= deadline) throw error; await delay(100); }
-  }
-  await call("set_paused", { paused: false });
+  assert.equal(launched.bridgeVersion, "0.14.0");
+  assert.equal(launched.connected, true);
+  assert.ok(launched.sessionId);
+  assert.ok(!launched.methods.includes("set_paused"));
+  await call("launch", {}, "ALREADY_LAUNCHED");
   await testSpriteWorkflow(call);
   const doc = await call("create", { width: 16, height: 16, name: "Cooperative MCP disposable regression" });
   const documentId = doc.documentId, layerId = doc.layers[0].layerId;
@@ -76,7 +75,7 @@ try {
   result = await call("edit_pixels", { documentId, expectedRevision: stale, edits: operation.edits });
   assert.equal(result.status, "conflict"); assert.equal(result.reason, "STALE_REVISION"); assert.equal(result.applied, false);
   await edit("undo"); await edit("undo");
-  console.log("PASS: real MCP 74-tool catalog, immutable guarded plans, disjoint rebase, overlapping and strict stale-revision non-error conflicts, native Undo.");
+  console.log("PASS: real MCP 73-tool catalog, immutable guarded plans, disjoint rebase, overlapping and strict stale-revision non-error conflicts, native Undo.");
 
   driver = spawn("python3", ["-u", path.join(root, "scripts/gui-test-driver.py"), "--pid", String(launched.pid)], { stdio: ["pipe", "pipe", "inherit"] });
   inputLines = createInterface({ input: driver.stdout })[Symbol.asyncIterator]();
@@ -114,7 +113,7 @@ try {
     await edit("undo");
     plan = await prepare(); await press(12, 12);
     result = await apply(plan.editToken);
-    assert.equal(result.status, "deferred"); assert.equal(result.applied, false); assert.equal((await call("connect")).paused, false);
+    assert.equal(result.status, "deferred"); assert.equal(result.applied, false); assert.equal((await call("connect")).sessionId, launched.sessionId);
     await release(); await delay(200);
     assert.equal(await pixel(1, 1), 0, "No native queued write may execute after a deferred response.");
     result = await apply(plan.editToken); assert.equal(result.status, "applied");
@@ -128,22 +127,9 @@ try {
     assert.equal(await pixel(1, 1), 0, "Cancelled readiness wait must not send a later correction.");
     result = await apply(plan.editToken); assert.equal(result.status, "applied");
     await edit("undo"); await edit("undo");
-    // Remote pause can run while another call is cooperatively waiting.
-    plan = await prepare(); await press(12, 12);
-    const pauseWait = call("apply_edit", { documentId, editToken: plan.editToken }, "PAUSED");
-    await delay(300); await call("set_paused", { paused: true });
-    await pauseWait; await release(); assert.equal(await pixel(1, 1), 0);
-    await call("set_paused", { paused: false });
-    // Actual local Pause is authoritative over real MCP too.
-    const control = (await input({ action: "control_point", state: await state() })).point;
-    await mouse(1, control); await mouse(2, control);
-    assert.equal((await call("connect")).pausedByUser, true);
-    await call("set_paused", { paused: false }, "USER_PAUSED");
-    await mouse(1, control); await mouse(2, control);
-    console.log("PASS: real MCP held pan preserves viewport, view-disrupting Undo defers; held native pencil waits/revalidates, overlaps conflict, long holds defer without queued writes; MCP cancellation prevents later writes, subsequent work continues; pause during waiting/local Resume latch remain authoritative.");
+    console.log("PASS: real MCP held pan preserves viewport, view-disrupting Undo defers; held native pencil waits/revalidates, overlaps conflict, long holds defer without queued writes; MCP cancellation prevents later writes, subsequent work continues.");
   } else console.log("SKIP: opt-in OS gesture checks (LIBRESPRITE_TEST_GUI_INPUT=1), existing macOS permissions and unused desktop required.");
   await edit("save", { path: "cooperative-mcp.ase" });
-  await call("set_paused", { paused: true });
   console.log(`Disposable logs/profile/artifacts: ${directory}`);
 } finally {
   if (driver?.exitCode === null) {

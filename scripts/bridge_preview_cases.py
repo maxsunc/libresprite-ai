@@ -48,7 +48,6 @@ def test_assets_previews_exports(client, assets, smoke):
     before = current()
     frame_images = [pixels(render(i)) for i in range(3)]
 
-    client.request("set_paused", {"paused": True})
     sheet = client.request("contact_sheet", {"documentId": document_id, "frames": [2, 0, 1], "columns": 2, "scale": 2, "padding": 1})
     image = pixels(sheet)
     assert image[:2] == (35, 35)
@@ -96,7 +95,6 @@ def test_assets_previews_exports(client, assets, smoke):
     for params, code in (({"mode": "bad"}, "INVALID_PARAMS"), ({"position": "bad"}, "INVALID_PARAMS"), ({"previous": 9}, "INVALID_PARAMS"), ({"frame": 3}, "INVALID_PARAMS"), ({"layerId": 2147483647}, "LAYER_NOT_FOUND")):
         client.request("render_onion_skin", {"documentId": document_id, "frame": 1, **params}, expected_error=code)
     assert current() == before
-    client.request("set_paused", {"paused": False})
     backdrop = mutate("create_layer", {"name": "Opaque backdrop", "afterLayerId": None})["createdLayerId"]
     mutate("flood_fill", {"layerId": backdrop, "frame": 1, "x": 0, "y": 0, "color": blue})
     assert pixels(onion(position="behind")) == pixels(render(1))
@@ -123,7 +121,6 @@ def test_assets_previews_exports(client, assets, smoke):
     assert "preview-assets" in [entry["name"] for entry in client.request("list_assets")["entries"]]
     for params, code in (({"path": ".."}, "PATH_OUTSIDE_ROOT"), ({"path": "preview-assets/escape"}, "PATH_OUTSIDE_ROOT"), ({"path": "preview-assets/a.ase"}, "INVALID_PATH"), ({"path": "preview-assets", "offset": 4}, "INVALID_PARAMS"), ({"limit": 101}, "INVALID_PARAMS")):
         client.request("list_assets", params, expected_error=code)
-    client.request("set_paused", {"paused": True})
     documents = client.request("list_documents")
     for path, frame in (("preview-assets/a.ase", 1), ("preview-assets/b.png", 0), ("preview-assets/linked.png", 0)):
         preview = client.request("preview_asset", {"path": path, "frame": frame})
@@ -154,13 +151,9 @@ def test_assets_previews_exports(client, assets, smoke):
     after_documents, after = client.request("list_documents"), current()
     assert after_documents == documents, ("Documents changed during detached preview/browsing", documents, after_documents)
     assert canonical_inspection(after) == canonical_inspection(before), ("Sprite changed during detached preview/browsing", before, after)
-    print("PASS: bounded root asset browsing/pagination, symlink filtering/escape guards, detached native/PNG thumbnails while paused.")
+    print("PASS: bounded root asset browsing/pagination, symlink filtering/escape guards, detached native/PNG thumbnails.")
 
     target = {"documentId": document_id, "expectedRevision": before["revision"]}
-    for method, params in (("export_png", {"frame": 1, "path": "preview-assets/export.png"}), ("export_sprite_sheet", {"path": "preview-assets/sheet.png"})):
-        client.request(method, {**target, **params}, expected_error="PAUSED")
-        assert not (assets / params["path"]).exists()
-    client.request("set_paused", {"paused": False})
     exported = client.request("export_png", {**target, "frame": 1, "scale": 2, "path": "preview-assets/export.png"})
     assert smoke.read_png(directory / "export.png") == pixels(render(1, 2))
     assert exported["bytes"] == (directory / "export.png").stat().st_size and "pngBase64" not in exported
@@ -194,12 +187,10 @@ def test_assets_previews_exports(client, assets, smoke):
     large_id = other["documentId"]
     for method, params in (("contact_sheet", {"scale": 2}), ("render_onion_skin", {"frame": 0, "scale": 2}), ("export_png", {"frame": 0, "scale": 2, "path": "preview-assets/large.png", "expectedRevision": other["revision"]}), ("export_sprite_sheet", {"padding": 1, "path": "preview-assets/large.png", "expectedRevision": other["revision"]})):
         client.request(method, {"documentId": large_id, **params}, expected_error="LIMIT_EXCEEDED")
-    client.request("set_paused", {"paused": True})
     assert pixels(client.request("contact_sheet", {"documentId": document_id, "frames": [1]})) == frame_images[1]
     assert client.request("list_documents")["activeDocumentId"] == large_id
     assert not (directory / "large.png").exists() and not (directory / "inactive.png").exists()
     assert current()["revision"] == before["revision"]
-    client.request("set_paused", {"paused": False})
     # The workflow suite leaves a two-frame native fixture with a Walk tag.
     # Subset/reordered sheet tags retain source indices, not tile positions.
     tagged = client.request("open", {"path": "tagged.ase"})
@@ -211,4 +202,4 @@ def test_assets_previews_exports(client, assets, smoke):
     regular = client.request("render", {"documentId": tagged_id, "frame": 0, "scale": 1})
     assert pixels(no_wrap) == pixels(regular)
     assert canonical_inspection(client.request("inspect", {"documentId": tagged_id})) == canonical_inspection(tagged)
-    print("PASS: atomic PNG/sheet exports, exact layout metadata, no overwrite/retry/state changes, session/revision/pause/active-document/path/pixel limits.")
+    print("PASS: atomic PNG/sheet exports, exact layout metadata, no overwrite/retry/state changes, session/revision/active-document/path/pixel limits.")

@@ -24,9 +24,6 @@ try:
             elif action == "canvas_point":
                 print(json.dumps({"point": input.canvas_point(command["state"], command["x"], command["y"])}), flush=True)
                 continue
-            elif action == "control_point":
-                print(json.dumps({"point": input.control_point(command["state"])}), flush=True)
-                continue
             else: raise ValueError("Unknown gesture action")
             print(json.dumps({"ok": True}), flush=True)
         except Exception as error:

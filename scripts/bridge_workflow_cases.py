@@ -40,7 +40,7 @@ def test_layers_frames_drawing(client, assets, smoke):
     blue = {"r": 60, "g": 100, "b": 220, "a": 255}
     clear = {"r": 0, "g": 0, "b": 0, "a": 0}
 
-    # Every new mutation uses the same session/pause/revision gates. These are
+    # Every new mutation uses the same session/revision gates. These are
     # valid arguments so the safety refusal must happen before any operation.
     guarded = {
         "create_layer": {"name": "Guarded"},
@@ -58,11 +58,7 @@ def test_layers_frames_drawing(client, assets, smoke):
         snapshot = current()
         client.request(method, {"documentId": document_id, "expectedRevision": snapshot["revision"] + 1, **params}, expected_error="STALE_REVISION")
         mutate(method, {**params, "sessionId": "other-process"}, "SESSION_MISMATCH")
-    client.request("set_paused", {"paused": True})
-    for method, params in guarded.items():
-        mutate(method, params, "PAUSED")
-    client.request("set_paused", {"paused": False})
-    print("PASS: all ten new mutations respect session, pause, and stale-revision gates.")
+    print("PASS: all ten new mutations respect session and stale-revision gates.")
 
     def shape(kind, x1, y1, x2, y2, color=red, filled=False, layer_id=None, frame=0):
         return mutate("draw_shape", {"layerId": layer_id or base, "frame": frame, "shape": kind, "x1": x1, "y1": y1, "x2": x2, "y2": y2, "color": color, "filled": filled})

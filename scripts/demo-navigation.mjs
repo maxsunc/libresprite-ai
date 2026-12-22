@@ -1,5 +1,5 @@
 // Step 1 review through real MCP, in a NEW editor with generated artwork. GPLv2-only.
-// Keeps a connection for testing the editor button; Ctrl+C disconnects/pauses,
+// Disconnects after generating the demo,
 // but never kills or closes the GUI. No existing artwork/configuration is used.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -21,11 +21,6 @@ const transport = new StdioClientTransport({
   stderr: "pipe",
 });
 const client = new Client({ name: "libresprite-navigation-review", version: "0.9.0" });
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-let stopping = false;
-process.once("SIGINT", () => { stopping = true; });
-process.once("SIGTERM", () => { stopping = true; });
-
 async function request(method, args = {}, error) {
   const response = await client.callTool({ name: `libresprite_${method}`, arguments: args });
   const result = JSON.parse(response.content.find((item) => item.type === "text").text);
@@ -43,14 +38,7 @@ try {
   transport.stderr?.pipe(process.stderr);
   assert.ok((await client.listTools()).tools.some((tool) => tool.name === "libresprite_activate_document"));
   const launched = await request("launch");
-  const deadline = Date.now() + 15_000;
-  let status;
-  while (true) {
-    try { status = await request("connect"); break; }
-    catch (error) { if (Date.now() > deadline) throw error; await wait(100); }
-  }
-  assert.ok(status.methods.includes("activate_document"));
-  await request("set_paused", { paused: false });
+  assert.ok(launched.methods.includes("activate_document"));
   const sprites = [];
   for (const [name, color] of [["Step 1 review A", { r: 60, g: 160, b: 220, a: 255 }], ["Step 1 review B", { r: 235, g: 150, b: 60, a: 255 }]]) {
     let doc = await request("create", { width: 32, height: 32, name });
@@ -75,25 +63,10 @@ try {
   await request("close_document", { ...await target(blank.documentId), confirm: true });
   active = (await request("list_documents")).activeDocumentId;
   await request("activate_document", { ...await target(a.documentId), expectedActiveDocumentId: active });
-  await request("set_paused", { paused: true });
-  const review = { ...launched, bridgeVersion: status.bridgeVersion, sprites, initialActiveDocumentId: a.documentId };
+  const review = { ...launched, sprites, initialActiveDocumentId: a.documentId };
   await writeFile(path.join(directory, "review.json"), JSON.stringify(review, null, 2) + "\n");
   console.log(JSON.stringify(review, null, 2));
-  console.log("READY: A and B are saved generated test sprites. Agent is connected and paused. Click Resume, then Pause in the bottom-right status bar. This script only monitors status and verifies a user pause cannot be remotely overridden; it makes NO further sprite/navigation edits. Ctrl+C disconnects and leaves the editor open.");
-  let lastState;
-  while (!stopping) {
-    status = await request("connect");
-    const state = JSON.stringify({ paused: status.paused, pausedByUser: status.pausedByUser, controlText: status.controlText });
-    if (state !== lastState) {
-      console.log(state);
-      if (status.pausedByUser) {
-        await request("set_paused", { paused: false }, "USER_PAUSED");
-        console.log("PASS: remote resume refused (USER_PAUSED); only the editor's Resume button releases this pause.");
-      }
-      lastState = state;
-    }
-    await wait(500);
-  }
+  console.log("READY: A and B are saved generated test sprites. The editor stays open for review.");
 } finally {
   await client.close();
 }

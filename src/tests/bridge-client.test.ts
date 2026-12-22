@@ -43,7 +43,7 @@ test("serializes requests, injects handshake session, and handles fragmented res
   const fixture = await mock((request, socket) => {
     calls.push(request.method);
     if (request.method === "status") {
-      const response = JSON.stringify({ jsonrpc: "2.0", id: request.id, result: { protocolVersion: 1, sessionId: "session", paused: true } }) + "\n";
+      const response = JSON.stringify({ jsonrpc: "2.0", id: request.id, result: { protocolVersion: 1, sessionId: "session", connected: true } }) + "\n";
       socket.write(response.slice(0, 15));
       setTimeout(() => socket.write(response.slice(15)), 5);
     } else {
@@ -166,4 +166,61 @@ test("cancellation removes unsent queued work but still collects a sent request'
     assert.ok(b?.status === "rejected" && b.reason instanceof BridgeError && b.reason.code === "ABORTED");
     assert.deepEqual(calls, ["status", "apply_edit"]);
   } finally { client.close(); await fixture.close(); }
+});
+
+test("launch waits for the endpoint and authorizes the first edit with the new session", async () => {
+  await mkdir(".runtime", { recursive: true, mode: 0o700 });
+  const directory = await mkdtemp(path.join(process.cwd(), ".runtime/l-"));
+  const endpoint = process.platform === "win32" ? windowsPipeName(directory) : path.join(directory, "s");
+  const client = new BridgeClient(endpoint);
+  const child = { pid: 42, exitCode: null, signalCode: null };
+  const calls: string[] = [];
+  const server = createServer(socket => {
+    socket.on("data", data => {
+      const request = JSON.parse(data.toString());
+      calls.push(request.method);
+      if (request.method === "status") {
+        reply(socket, request, { protocolVersion: 1, sessionId: "new", connected: true, pid: child.pid });
+      } else {
+        assert.equal(request.params.sessionId, "new");
+        reply(socket, request, { documentId: 7 });
+      }
+    });
+  });
+  try {
+    const launch = client.connectLaunched(child, "editor.log");
+    await new Promise(resolve => setTimeout(resolve, 50));
+    await new Promise<void>(resolve => server.listen(endpoint, resolve));
+    assert.equal((await launch).sessionId, "new");
+    assert.equal((await client.request("create")).documentId, 7);
+    assert.deepEqual(calls, ["status", "create"]);
+  } finally {
+    client.close();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("launch rejects a different editor or an old paused build without retaining its session", async () => {
+  for (const status of [{ pid: 43 }, { pid: 42, paused: true }]) {
+    const fixture = await mock((request, socket) => {
+      assert.equal(request.method, "status");
+      reply(socket, request, { protocolVersion: 1, sessionId: "wrong", connected: true, ...status });
+    });
+    const client = new BridgeClient(fixture.endpoint);
+    try {
+      await assert.rejects(client.connectLaunched({ pid: 42, exitCode: null, signalCode: null }, "editor.log"),
+        error => error instanceof BridgeError && error.code === "EDITOR_MISMATCH");
+      assert.equal(client.sessionId, undefined);
+      await assert.rejects(client.request("create"), error => error instanceof BridgeError && error.code === "NOT_CONNECTED");
+    } finally { client.close(); await fixture.close(); }
+  }
+});
+
+test("launch reports an early process exit and its log without probing another editor", async () => {
+  const client = new BridgeClient("unused");
+  try {
+    await assert.rejects(client.connectLaunched({ pid: 42, exitCode: 1, signalCode: null }, "editor.log"),
+      error => error instanceof BridgeError && error.code === "LAUNCH_FAILED" && error.data.logPath === "editor.log");
+  } finally { client.close(); }
 });

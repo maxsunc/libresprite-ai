@@ -6,7 +6,7 @@
   The full Linux editor workflow is not verified.
 - [Connect an AI client, run diagnostics, and make a first sprite](setup.md).
 - [Live editing and the MCP tool reference](live-bridge.md).
-- [Cooperative editing: Pause, busy gestures, conflicts, and Undo](cooperative-editing.md).
+- [Cooperative editing: busy gestures, conflicts, and Undo](cooperative-editing.md).
 
 ## Draw and animate
 
@@ -18,7 +18,7 @@
 ## Develop and test
 
 - [Native changes relative to upstream LibreSprite](native-changes.md).
-- [v0.13 cooperative-editing regression checklist](testing-v0.13.md).
+- [Cooperative-editing regression checklist](testing-v0.13.md).
 - [Apple Silicon packaging](packaging.md) and [Windows packaging](windows.md#building-the-standalone-zip).
   [Download test builds](https://github.com/maxsunc/libresprite-ai#download-the-alpha).
 

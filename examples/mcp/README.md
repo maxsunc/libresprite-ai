@@ -44,8 +44,8 @@ scope artwork to a folder of your choice.
 
 Set `"exposure": "deferred"` on the server entry so Pi discovers tools when
 needed. Run `/reload`, then `/mcp`; `pi mcp list` also checks the connection from
-a terminal. A connected current server advertises **74 default tools**. Pi starts the
-MCP server automatically, but the agent must explicitly launch/connect/resume the
+a terminal. A connected current server advertises **73 default tools**. Pi starts the
+MCP server automatically, but the agent must launch or connect to the
 editor before editing. See the [shared first-edit prompt](../../docs/setup.md#3-verify-and-make-the-first-sprite).
 
 An extension replacing Pi's `/mcp` command overrides the built-in configuration;
@@ -58,7 +58,7 @@ servers.
 [`opencode.json`](opencode.json) uses V2's `mcp.servers` structure. Merge that
 entry into your project or global `opencode.json(c)`, preserving other settings.
 The server connects automatically; configuring it does **not** automatically
-launch or resume the editor.
+launch the editor.
 
 Alternatively, from the checkout, add the project-local server with the CLI:
 
@@ -74,13 +74,11 @@ It does not alter this checkout's existing personal configuration.
 
 ## First editing session
 
-1. `libresprite_launch` opens a new bridge-enabled editor, initially paused.
-2. Wait for the window, then call `libresprite_connect`.
-3. Explicitly resume with `libresprite_set_paused` (`paused: false`).
-4. Create/open a sprite; inspect its IDs and revision before editing.
-5. Render to verify edits, save a native sprite, and pause before manual work.
+1. `libresprite_launch` opens a new bridge-enabled editor and connects automatically.
+2. Create or open a sprite and inspect its IDs and revision before editing.
+3. Render to verify edits and save a native sprite.
 
-Connect to an existing bridge-enabled editor instead of launching another one
+Use `libresprite_connect` to connect to an existing bridge-enabled editor instead of launching another one
 when appropriate. Ordinary LibreSprite windows cannot be attached to this bridge.
 After rebuilding server/native code, refresh the client tools and use a new
 development editor when ready; do not close unsaved work to upgrade automatically.

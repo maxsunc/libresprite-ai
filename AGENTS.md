@@ -9,10 +9,10 @@ native editor; stock LibreSprite is not compatible.
 
 - Use an image-capable client/model to review rendered PNG tool results.
 - Keep one writer per editor. Do not connect to a session owned by another agent.
-- Connect to an available bridge-enabled editor, or launch a new one, wait for its
-  window, and connect. Resume editing only with the user's authorization.
-- Respect the editor's local Pause button. Never auto-resume, kill a window with
-  unsaved work, or blindly repeat a mutation after a timeout/disconnect.
+- Use `libresprite_launch` to open and connect a new editor in one call, or
+  `libresprite_connect` for an existing available bridge. Editing is enabled
+  on connection. Never kill a window with unsaved work or blindly repeat a
+  mutation after a timeout/disconnect.
 - Inspect current document/layer IDs and revisions, verify with renders, and save
   copies under unique names inside the configured artwork root.
 - For sprite design, read [.agents/skills/pixel-art/SKILL.md](.agents/skills/pixel-art/SKILL.md) or `libresprite://skills/pixel-art`.

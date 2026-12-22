@@ -3,7 +3,7 @@
 Inspection helps an agent measure and review motion; it does not animate or
 correct artwork automatically. All inspection requests use native rendering under
 the document read lock, include the current revision/session, and work while the
-bridge is paused or the sprite is inactive. Finish GUI drawing, transforms,
+sprite is inactive. Finish GUI drawing, transforms,
 playback and modal dialogs first. No pixels, visibility flags, selected frame/layer,
 mask, preferences, saved state, files or undo/redo history are changed.
 

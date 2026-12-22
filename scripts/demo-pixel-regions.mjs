@@ -1,5 +1,5 @@
 // Exact reads, component masks and atomic stamping over real MCP. GPL-2.0-only.
-// Uses only a NEW visible editor with generated art; leaves it paused/open.
+// Uses only a NEW visible editor with generated art; leaves it open.
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -19,7 +19,7 @@ delete environment.SDL_VIDEODRIVER;
 const transport = new StdioClientTransport({ command: packagedMcp ? "bash" : process.execPath,
   args: [packagedMcp ? path.join(packagedMcp, "start-mcp.sh") : path.join(root, "dist/index.js")],
   env: { ...environment, LIBRESPRITE_SOCKET: socketPath, LIBRESPRITE_ASSET_ROOT: assets }, stderr: "pipe" });
-const client = new Client({ name: "libresprite-pixel-region-review", version: "0.13.0" });
+const client = new Client({ name: "libresprite-pixel-region-review", version: "0.14.0" });
 let documentId;
 async function request(method, args = {}, output) {
   const response = await client.callTool({ name: `libresprite_${method}`, arguments: args });
@@ -51,19 +51,9 @@ function preserved(before, after) {
 const color = (r, g, b, a = 255) => ({ r, g, b, a });
 try {
   await client.connect(transport); transport.stderr?.pipe(process.stderr);
-  assert.equal((await client.listTools()).tools.length, packagedMcp ? 67 : 74);
+  assert.equal((await client.listTools()).tools.length, 73);
   const launched = await request("launch");
-  const deadline = Date.now() + 20_000;
-  let status;
-  while (true) {
-    try { status = await request("connect"); break; }
-    catch (error) {
-      if (Date.now() >= deadline) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-  }
-  assert.equal(status.bridgeVersion, packagedMcp ? "0.12.0" : "0.13.0");
-  await request("set_paused", { paused: false });
+  assert.equal(launched.bridgeVersion, "0.14.0");
   const doc = await request("create", { width: 32, height: 24, name: "Pixel regions — generated reusable part" });
   documentId = doc.documentId;
   const base = doc.layers[0].layerId;
@@ -88,7 +78,6 @@ try {
   await edit("save", { path: "regions-before.ase" });
   let baseline = await request("inspect", { documentId });
   const rectangle = { x: 0, y: 0, width: 10, height: 10 };
-  await request("set_paused", { paused: true });
   const raw = await request("read_pixels", { documentId, layerId: sourceLayer, frame: 0, ...rectangle }, "source-pixels");
   assert.equal(raw.encoding, "runs");
   const decoded = raw.rows.flatMap((row) => row.flatMap(([length, value]) => Array(length).fill(value)));
@@ -102,7 +91,6 @@ try {
   const sheet = { documentId, frames: [0, 1, 2], columns: 3, scale: 4, padding: 2 };
   const beforeSheet = await request("contact_sheet", sheet, "before-contact");
   assert.deepEqual(stable(await request("inspect", { documentId })), stable(baseline));
-  await request("set_paused", { paused: false });
   if (packagedMcp) {
     // Exercise BOTH correction methods over the production MCP server, then
     // restore generated artwork before the final stamp clears this redo branch.
@@ -173,7 +161,6 @@ try {
     assert.ok(apng.includes(Buffer.from("acTL")));
     assert.deepEqual(stable(await request("inspect", { documentId })), stable(beforeExports));
   }
-  await request("set_paused", { paused: true });
   const state = await request("inspect", { documentId }); preserved(baseline, state);
   if (packagedMcp) {
     const difference = await request("render_frame_diff", { documentId, layerId: destination,
@@ -187,11 +174,11 @@ try {
   assert.equal(state.layers.find((layer) => layer.layerId === sourceLayer).visible, false);
   assert.equal(state.layers.find((layer) => layer.layerId === sourceLayer).editable, false);
   const review = { ...launched, ...(packagedMcp ? { packagedMcp: path.resolve(packagedMcp) } : {}),
-    socketPath, assetRoot: assets, documentId, revision: state.revision, base, sourceLayer, destination, tagId, sourceHash: preview.sourceHash, paused: true };
+    socketPath, assetRoot: assets, documentId, revision: state.revision, base, sourceLayer, destination, tagId, sourceHash: preview.sourceHash };
   await writeFile(path.join(directory, "review.json"), JSON.stringify(review, null, 2) + "\n");
   console.log(JSON.stringify(review, null, 2));
-  console.log("PASS: all three pixel-region features over real MCP, PNG/live source equivalence, dry-run/apply/Undo/Redo/no-op and preserved source/mask/focus/metadata. Generated editor remains paused/open. See docs/testing-v0.12.md.");
-  if (packagedMcp) console.log("PASS: relocated production MCP/app, both atomic correction tools/Undo, paused frame differences/timing analysis and PNG/sheet/GIF/APNG exports. See docs/testing-package-v0.12.md.");
+  console.log("PASS: all three pixel-region features over real MCP, PNG/live source equivalence, dry-run/apply/Undo/Redo/no-op and preserved source/mask/focus/metadata. Generated editor remains open. See docs/testing-v0.12.md.");
+  if (packagedMcp) console.log("PASS: relocated production MCP/app, both atomic correction tools/Undo, frame differences/timing analysis and PNG/sheet/GIF/APNG exports. See docs/testing-package-v0.12.md.");
 } finally {
   await client.close();
 }

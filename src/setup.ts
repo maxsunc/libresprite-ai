@@ -141,7 +141,7 @@ const help = `Usage: node dist/index.js --setup [options]
 No options: interactive client/artwork selection and optional confirmed JSON install.
 With options: print config to stdout; diagnostics/status go to stderr.
 Without --write / --skill-dir, no files are changed. Codex TOML is preview-only.
-Setup never launches, connects, resumes, stops or reloads an editor/client.
+Setup never launches, connects, stops or reloads an editor/client.
 `;
 
 export async function runSetup(root: string, args: string[]): Promise<void> {
@@ -189,7 +189,7 @@ export async function runSetup(root: string, args: string[]): Promise<void> {
       for (const skill of ["pixel-art", "pixel-animation"] as const)
         process.stderr.write(`Skill ready: ${await installSkill(root, absolute(values["skill-dir"]), skill)}\n`);
     }
-    process.stderr.write("Reload/restart only your chosen client when safe; setup did not do so. Check its MCP status for libresprite (74 default tools). Image-capable MCP results are required for visual review.\n" + SERVER_INSTRUCTIONS + "\n");
+    process.stderr.write("Reload/restart only your chosen client when safe; setup did not do so. Check its MCP status for libresprite (73 default tools). Image-capable MCP results are required for visual review.\n" + SERVER_INSTRUCTIONS + "\n");
     process.stderr.write(`Shared skills in ${path.join(guideRoot(root), ".agents/skills")} (libresprite://skills/pixel-art and libresprite://skills/pixel-animation).\n`);
   } finally { prompt?.close(); }
 }

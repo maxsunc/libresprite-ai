@@ -133,10 +133,6 @@ def test_palettes_tags_animation(client, assets, smoke):
     for method, params in guarded.items():
         mutate(method, {**params, "expectedRevision": current()["revision"] + 1}, "STALE_REVISION")
         mutate(method, {**params, "sessionId": "other-process"}, "SESSION_MISMATCH")
-    client.request("set_paused", {"paused": True})
-    for method, params in guarded.items():
-        mutate(method, params, "PAUSED")
-    client.request("set_paused", {"paused": False})
     assert not (directory / "guarded.apng").exists()
 
     def exported(format, filename, **options):
@@ -296,4 +292,4 @@ def test_palettes_tags_animation(client, assets, smoke):
         metadata, decoded = exported(format, "blank-510." + format, tagId=maximum_tag)
         assert [item["frame"] for item in metadata["animationFrames"]] == list(range(256)) + list(range(254, 0, -1))
         assert decoded["frames"] == [(1, 1, bytes(4))] * 510 and decoded["durations"] == [100] * 510
-    print("PASS: indexed recoloring, invalid-index/hidden-cel shrink guards, native palette/tag save/reopen, inactive/pause/session/revision and animation pixel limits.")
+    print("PASS: indexed recoloring, invalid-index/hidden-cel shrink guards, native palette/tag save/reopen, inactive/session/revision and animation pixel limits.")

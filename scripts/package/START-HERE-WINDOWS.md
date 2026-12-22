@@ -13,16 +13,16 @@ Only run a package whose source and origin you trust.
    verification and portable skills. Reload only the client you configured, when
    safe. An external MCP client and image-capable model are still required.
 
-Setup does not launch/connect/resume an editor, install an application or restart
+Setup does not launch or connect to an editor, install an application or restart
 clients. One writer per editor: never connect to another agent's active session.
 Opening `LibreSprite-AI.exe` manually is ordinary editing without AI access; let
-the agent launch a new bridge-enabled window when ready. Editing starts paused.
-Start with disposable artwork copies, respect local Pause, and save native files.
+the agent call `libresprite_launch` to open a new window and connect in one step.
+Editing is enabled immediately. Start with copies and save native files.
 
 Assets default to `%USERPROFILE%\Pictures\LibreSprite AI MCP`; preferences and
 recovery use `%APPDATA%\LibreSprite AI`, separate from stock LibreSprite.
-`doctor.cmd --connect` is an explicit diagnostic connection that pauses the editor
-on disconnect: **do not use it against an active agent's session**.
+`doctor.cmd --connect` is an explicit diagnostic connection only.
+**Do not use it against an active agent's session**.
 
 See [Windows details](docs/windows.md), [live workflow/safety](docs/live-bridge.md),
 [credits](licenses/CREDITS.md), and the included corresponding project source in

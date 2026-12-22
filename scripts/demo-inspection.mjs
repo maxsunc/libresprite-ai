@@ -1,5 +1,5 @@
 // Read-only animation inspection review over real MCP. GPL-2.0-only.
-// Launches only a NEW editor with generated artwork; disconnect leaves it paused.
+// Launches only a NEW editor with generated artwork; disconnect leaves it open.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -43,17 +43,7 @@ try {
   transport.stderr?.pipe(process.stderr);
   assert.ok((await client.listTools()).tools.some((tool) => tool.name === "libresprite_analyze_animation"));
   const launched = await request("launch");
-  const deadline = Date.now() + 20_000;
-  let status;
-  while (true) {
-    try { status = await request("connect"); break; }
-    catch (error) {
-      if (Date.now() >= deadline) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-  }
-  assert.ok(status.methods.includes("analyze_animation"));
-  await request("set_paused", { paused: false });
+  assert.ok(launched.methods.includes("analyze_animation"));
   const document = await request("create", { width: 32, height: 24, name: "Animation inspection — generated arrow" });
   documentId = document.documentId;
   const base = document.layers[0].layerId;
@@ -79,7 +69,6 @@ try {
   await edit("set_active_site", { layerId: moving, frame: 1 });
   await edit("save", { path: "inspection-arrow.ase" });
   const before = await request("inspect", { documentId });
-  await request("set_paused", { paused: true });
   await request("render", { documentId, frame: 1, scale: 6 }, "composite");
   await request("render_layer", { documentId, layerId: group, frame: 1, scale: 6 }, "isolated");
   await request("render_layer", { documentId, layerId: hidden, frame: 1, scale: 6, includeHidden: true }, "hidden-study");
@@ -101,10 +90,10 @@ try {
   assert.equal(after.canRedo, before.canRedo);
   assert.equal(after.layers.find((layer) => layer.layerId === hidden).visible, false);
   const review = { ...launched, ...(packagedMcp ? { packagedMcp: path.resolve(packagedMcp) } : {}),
-    socketPath, assetRoot: assets, documentId, revision: after.revision, group, moving, hidden, tagId, paused: true };
+    socketPath, assetRoot: assets, documentId, revision: after.revision, group, moving, hidden, tagId };
   await writeFile(path.join(directory, "review.json"), JSON.stringify(review, null, 2) + "\n");
   console.log(JSON.stringify(review, null, 2));
-  console.log("PASS: all three inspection tools over real MCP; generated editor is paused and left open. See docs/testing-v0.10.md.");
+  console.log("PASS: all three inspection tools over real MCP; generated editor is left open. See docs/testing-v0.10.md.");
 } finally {
   await client.close();
 }

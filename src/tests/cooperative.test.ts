@@ -18,7 +18,7 @@ const busy = () => new BridgeError("BUSY", "drawing", { notStarted: true });
 test("cooperative waiting sends unchanged parameters only after proven pre-execution BUSY", async () => {
   let edits = 0;
   const bridge = new Fixture((method) => {
-    if (method === "interaction_state") return { ready: true, paused: false };
+    if (method === "interaction_state") return { ready: true };
     if (++edits === 1) throw busy();
     return { status: "applied" };
   });
@@ -40,12 +40,6 @@ test("long gestures defer without any parked mutation; a later release cannot ex
   const result = await cooperativeRequest(bridge, "apply_edit", { documentId: 1, editToken: "a".repeat(32) }, undefined, 25);
   assert.equal(result.status, "deferred"); assert.equal(result.applied, false);
   assert.equal(bridge.calls.filter(c => c.method === "apply_edit").length, 1);
-});
-
-test("button pause during waiting is authoritative and never remotely resumed", async () => {
-  const bridge = new Fixture(method => { if (method === "interaction_state") return { ready: false, paused: true, pausedByUser: true }; throw busy(); });
-  await assert.rejects(cooperativeRequest(bridge, "apply_edit", {}), e => e instanceof BridgeError && e.code === "USER_PAUSED");
-  assert.deepEqual(bridge.calls.map(c => c.method), ["apply_edit", "interaction_state"]);
 });
 
 test("cancelled waits send no later mutation, and closing/disconnecting is not retried", async () => {

@@ -41,7 +41,6 @@ def test_frame_differences(client, assets, smoke):
     before = current()
     saved_bytes = (assets / "inspection-difference.ase").read_bytes()
     a, b = render(0), render(1)
-    client.request("set_paused", {"paused": True})
     result = diff()
     assert result["schema"] == "libresprite-frame-diff-v1" and result["revision"] == before["revision"]
     stats = result["difference"]
@@ -76,15 +75,12 @@ def test_frame_differences(client, assets, smoke):
     for params, code in (({"fromFrame": -1}, "INVALID_PARAMS"), ({"toFrame": 3}, "INVALID_PARAMS"), ({"scale": 0}, "INVALID_PARAMS"), ({"scale": 17}, "INVALID_PARAMS"), ({"sessionId": "wrong"}, "SESSION_MISMATCH")):
         client.request("render_frame_diff", {"documentId": document_id, "fromFrame": 0, "toFrame": 1, **params}, expected_error=code)
     assert current() == before and (assets / "inspection-difference.ase").read_bytes() == saved_bytes
-    client.request("set_paused", {"paused": False})
     other = client.request("create", {"width": 1024, "height": 1024, "name": "Difference bounds"})
     other_id = other["documentId"]
-    client.request("set_paused", {"paused": True})
     assert decode(diff()) == image  # Inactive reads never select the document.
     assert client.request("list_documents")["activeDocumentId"] == other_id
     client.request("render_frame_diff", {"documentId": other_id, "fromFrame": 0, "toFrame": 0, "scale": 2}, expected_error="LIMIT_EXCEEDED")
     assert current()["revision"] == before["revision"]
-    client.request("set_paused", {"paused": False})
     saved = client.request("save", {"documentId": other_id, "expectedRevision": other["revision"], "path": "inspection-large.ase"})
     client.request("close_document", {"documentId": other_id, "expectedRevision": saved["revision"], "confirm": True})
     docs = client.request("list_documents")
@@ -92,7 +88,7 @@ def test_frame_differences(client, assets, smoke):
         client.request("activate_document", {"documentId": document_id, "expectedRevision": before["revision"], "expectedActiveDocumentId": docs["activeDocumentId"]})
     assert current() == before
     client.request("close_document", {"documentId": document_id, "expectedRevision": before["revision"], "confirm": True})
-    print("PASS: exact native frame differences/counts/bounds, alpha changes, scaling, blank/same/reversed frames, paused/inactive reads, untouched selection/save/redo and limits.")
+    print("PASS: exact native frame differences/counts/bounds, alpha changes, scaling, blank/same/reversed frames, inactive reads, untouched selection/save/redo and limits.")
 
     document = client.request("create", {"width": 2, "height": 1, "name": "Indexed differences", "colorMode": "indexed"})
     document_id, layer = document["documentId"], document["layers"][0]["layerId"]
@@ -102,7 +98,6 @@ def test_frame_differences(client, assets, smoke):
     edit("set_palette", frame=1, entries=[{"index": 1, "color": green}])
     edit("save", path="inspection-indexed.ase")
     before = current()
-    client.request("set_paused", {"paused": True})
     result = diff()
     assert result["difference"]["modifiedPixels"] == 1 and result["difference"]["changedPixels"] == 1
     assert decode(result)[2] == bytes(result["legend"]["modified"]) + bytes(4)
@@ -110,7 +105,6 @@ def test_frame_differences(client, assets, smoke):
         isolated = client.request("render_layer", {"documentId": document_id, "layerId": layer, "frame": frame})
         assert decode(isolated) == render(frame)
     assert current() == before
-    client.request("set_paused", {"paused": False})
     edit("close_document", confirm=True)
 
     # Native grayscale-alpha PNG decoding, independent frame copy, exact flip.
@@ -123,13 +117,11 @@ def test_frame_differences(client, assets, smoke):
     edit("transform_cel", layerId=layer, frame=1, operation="flip_horizontal")
     edit("save", path="inspection-gray.ase")
     before = current()
-    client.request("set_paused", {"paused": True})
     result = diff()
     assert result["difference"]["modifiedPixels"] == result["difference"]["changedPixels"] == 2
     assert decode(result)[2] == bytes(result["legend"]["modified"]) * 2
     assert decode(client.request("render_layer", {"documentId": document_id, "layerId": layer, "frame": 0})) == render(0)
     assert current() == before
-    client.request("set_paused", {"paused": False})
     edit("close_document", confirm=True)
     print("PASS: indexed palette-only visual differences and native grayscale/alpha comparison without conversion or document edits.")
 
@@ -176,7 +168,6 @@ def test_isolated_previews(client, assets, smoke):
     edit("set_bitmap_selection", x=0, y=0, width=2, height=2, bits="1001")
     edit("save", path="inspection-isolated.ase")
     before = current()
-    client.request("set_paused", {"paused": True})
     for frame in (0, 1):
         result = preview(group, frame)
         assert result["schema"] == "libresprite-layer-preview-v1" and result["layerId"] == group
@@ -202,31 +193,26 @@ def test_isolated_previews(client, assets, smoke):
     for method, params in (("render_layer", {"layerId": group, "frame": 2}), ("render_layer", {"layerId": 2147483647, "frame": 0}), ("render_frame_diff", {"fromFrame": 0, "toFrame": 1, "includeHidden": True}), ("contact_sheet", {"includeHidden": True})):
         client.request(method, {"documentId": document_id, **params}, expected_error="LAYER_NOT_FOUND" if params.get("layerId") == 2147483647 else "INVALID_PARAMS")
     assert current() == before
-    client.request("set_paused", {"paused": False})
     edit("update_layer", layerId=outer, visible=False, editable=False)
     edit("save", path="inspection-hidden-isolated.ase")
     before = current()
     saved_bytes = (assets / "inspection-hidden-isolated.ase").read_bytes()
-    client.request("set_paused", {"paused": True})
     assert decode(preview(group))[2] == bytes(8 * 8 * 4)  # Ancestor visibility.
     assert decode(preview(moving))[2] == bytes(8 * 8 * 4)
     assert preview(group, includeHidden=True)["analysis"]["visiblePixels"] == 2
     assert decode(preview(moving, includeHidden=True)) == moving_image
     assert current() == before and (assets / "inspection-hidden-isolated.ase").read_bytes() == saved_bytes
-    client.request("set_paused", {"paused": False})
     other = client.request("create", {"width": 1024, "height": 1024, "name": "Isolated preview limits"})
-    client.request("set_paused", {"paused": True})
     assert decode(preview(moving, includeHidden=True)) == moving_image
     assert client.request("list_documents")["activeDocumentId"] == other["documentId"]
     client.request("render_layer", {"documentId": other["documentId"], "layerId": other["layers"][0]["layerId"], "frame": 0, "scale": 2}, expected_error="LIMIT_EXCEEDED")
-    client.request("set_paused", {"paused": False})
     saved = client.request("save", {"documentId": other["documentId"], "expectedRevision": other["revision"], "path": "inspection-isolated-large.ase"})
     client.request("close_document", {"documentId": other["documentId"], "expectedRevision": saved["revision"], "confirm": True})
     docs = client.request("list_documents")
     if docs["activeDocumentId"] != document_id:
         client.request("activate_document", {"documentId": document_id, "expectedRevision": before["revision"], "expectedActiveDocumentId": docs["activeDocumentId"]})
     edit("close_document", confirm=True)
-    print("PASS: isolated native layers/nested groups/blends/opacity, hidden/locked ancestors with renderer-only override, scoped sheets/differences, paused/inactive reads and limits.")
+    print("PASS: isolated native layers/nested groups/blends/opacity, hidden/locked ancestors with renderer-only override, scoped sheets/differences, inactive reads and limits.")
 
     # Native indexed background index zero is opaque, unlike transparent layers.
     def chunk(kind, payload):
@@ -246,11 +232,9 @@ def test_isolated_previews(client, assets, smoke):
     document_id, base = document["documentId"], document["layers"][0]["layerId"]
     assert document["colorMode"] == "indexed" and document["layers"][0]["background"]
     before = current()
-    client.request("set_paused", {"paused": True})
     full = decode(client.request("render", {"documentId": document_id, "frame": 0, "scale": 1}))
     assert decode(preview(base)) == full and full[2] == bytes(blue.values()) + bytes(red.values())
     assert current() == before
-    client.request("set_paused", {"paused": False})
     edit("close_document", confirm=True)
     print("PASS: isolated indexed background retains the native opaque background/transparent-index semantics.")
 
@@ -289,7 +273,6 @@ def test_animation_diagnostics(client, assets, smoke):
     edit("save", path="inspection-diagnostics.ase")
     before = current()
     saved_bytes = (assets / "inspection-diagnostics.ase").read_bytes()
-    client.request("set_paused", {"paused": True})
     result = analyze()
     assert result["schema"] == "libresprite-animation-analysis-v1" and result["revision"] == before["revision"]
     assert result["timing"]["totalDurationMs"] == 420 and result["timing"]["stepCount"] == 4
@@ -334,14 +317,12 @@ def test_animation_diagnostics(client, assets, smoke):
     for params, code in (({"frames": []}, "INVALID_PARAMS"), ({"frames": [0], "tagId": tags["forward"]}, "INVALID_PARAMS"), ({"frames": [4]}, "INVALID_PARAMS"), ({"frames": [0] * 257}, "INVALID_PARAMS"), ({"includeHidden": True}, "INVALID_PARAMS"), ({"loop": "yes"}, "INVALID_PARAMS"), ({"tagId": 2147483647}, "TAG_NOT_FOUND"), ({"layerId": 2147483647}, "LAYER_NOT_FOUND"), ({"sessionId": "wrong"}, "SESSION_MISMATCH")):
         client.request("analyze_animation", {"documentId": document_id, **params}, expected_error=code)
     assert current() == before and (assets / "inspection-diagnostics.ase").read_bytes() == saved_bytes
-    client.request("set_paused", {"paused": False})
     other = client.request("create", {"width": 1024, "height": 1024, "name": "Analysis work limits"})
     other_id = other["documentId"]
     for index in range(1, 5):
         state = client.request("inspect", {"documentId": other_id})
         client.request("add_frame", {"documentId": other_id, "expectedRevision": state["revision"], "index": index})
     other_before = canonical_inspection(client.request("inspect", {"documentId": other_id}))
-    client.request("set_paused", {"paused": True})
     assert analyze()["timing"] == result["timing"]  # Inactive reads.
     assert client.request("list_documents")["activeDocumentId"] == other_id
     client.request("analyze_animation", {"documentId": other_id}, expected_error="LIMIT_EXCEEDED")
@@ -351,7 +332,6 @@ def test_animation_diagnostics(client, assets, smoke):
     boundary = client.request("analyze_animation", {"documentId": other_id, "frames": [0, 1, 2, 3]})
     assert boundary["analyzedPixels"] == 8 * 1024 * 1024
     assert canonical_inspection(client.request("inspect", {"documentId": other_id})) == other_before
-    client.request("set_paused", {"paused": False})
     saved = client.request("save", {"documentId": other_id, "expectedRevision": other_before["revision"], "path": "inspection-analysis-large.ase"})
     client.request("close_document", {"documentId": other_id, "expectedRevision": saved["revision"], "confirm": True})
     docs = client.request("list_documents")
@@ -368,13 +348,11 @@ def test_animation_diagnostics(client, assets, smoke):
     tag = edit("create_tag", name="Full pingpong", to=255, direction="pingpong", **{"from": 0})["createdTagId"]
     edit("save", path="inspection-analysis-max-tag.ase")
     before = current()
-    client.request("set_paused", {"paused": True})
     result = analyze(tagId=tag)
     assert len(result["steps"]) == len(result["transitions"]) == 510
     assert len(result["frames"]) == 256 and result["timing"]["totalDurationMs"] == 51000
     assert [step["frame"] for step in result["steps"]] == list(range(256)) + list(range(254, 0, -1))
     assert result["loopBoundary"]["fromFrame"] == 1 and result["loopBoundary"]["toFrame"] == 0
     assert current() == before
-    client.request("set_paused", {"paused": False})
     edit("close_document", confirm=True)
     print("PASS: maximum 256-frame native pingpong tag expands to exactly 510 endpoint-unduplicated playback steps.")

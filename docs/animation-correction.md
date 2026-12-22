@@ -5,9 +5,9 @@ Inspect frames/layers with [animation inspection](animation-inspection.md), iden
 the exact regions/pixels to change, dry-run if useful, apply, then render/inspect
 again. No rigging, tweening, smoothing or automatic motion inference is added.
 
-Both tools require the active sprite, current `expectedRevision`, a resumed bridge
+Both tools require the active sprite, current `expectedRevision`
 and idle editor/target views. IDs are session-local and frames are zero-based.
-Pause before manual work; local user pauses cannot be overridden. Dry runs have
+Dry runs have
 the **same guards** as edits, even though they do not mutate anything.
 
 ## Pixel corrections

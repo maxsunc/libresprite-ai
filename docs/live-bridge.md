@@ -10,8 +10,8 @@ For the relocatable Apple Silicon `.app` and production MCP folder, see
 [packaging/setup](packaging.md). The instructions below describe source builds.
 Packaged defaults use a sibling app, a private system-temporary socket directory,
 and `~/Pictures/LibreSprite AI MCP/`, not checkout-local paths. `--doctor` provides
-read-only setup checks; `--doctor --connect` explicitly connects/pauses on
-disconnect. Neither adds an MCP tool or automatically resumes editing.
+read-only setup checks. `--doctor --connect` briefly connects to check the
+bridge version. Only use it when no agent owns the editor.
 
 Build the editor using [the native build guide](building.md), then build the MCP
 server with Node.js 20 or newer:
@@ -61,7 +61,7 @@ Clients supporting resources can read `libresprite://guides/getting-started`, `l
 `libresprite://skills/pixel-animation`, without connecting to the native bridge.
 The animation resource contains the portable `.agents/skills/pixel-animation/SKILL.md`;
 clients without resource support can read/install the file. These are static
-read-only guides, not extra editing tools or automatic authorization to resume.
+read-only guides, not extra editing tools.
 See [skill setup/migration](setup.md#4-optional-shared-skills).
 
 ### Environment settings
@@ -90,20 +90,20 @@ in a shared temporary directory.
 
 ## First session
 
-1. Call **`libresprite_launch`** to open a new visible development editor. It
-   leaves ordinary LibreSprite windows alone. Wait for its window to appear.
-2. Call **`libresprite_connect`** to obtain its session/paused state and root.
-   Retry during startup only for your own test editor. Do not connect to an
-   editor another agent is using.
-3. Call **`libresprite_set_paused`** with `paused: false` to explicitly allow edits.
-4. Call **`libresprite_create`** or **`libresprite_open`**. Record the returned
+1. Call **`libresprite_launch`** to open a new visible editor and connect.
+   The server waits for the local endpoint, checks that the process ID matches
+   the new editor, and returns its session, artwork root, supported methods,
+   endpoint and log path. You can edit immediately. For an existing available
+   bridge or a reconnect, call **`libresprite_connect`** instead. Never connect
+   to an editor owned by another agent.
+2. Call **`libresprite_create`** or **`libresprite_open`**. Record the returned
    `documentId`, `revision`, and image-layer `layerId`.
-5. Call **`libresprite_set_pixels`** using those IDs, a zero-based frame index,
+3. Call **`libresprite_set_pixels`** using those IDs, a zero-based frame index,
    and `expectedRevision`. The whole batch becomes one native undo step.
-6. Call **`libresprite_render`** to inspect the actual composited image, optionally
+4. Call **`libresprite_render`** to inspect the actual composited image, optionally
    enlarged with nearest-neighbor scaling. Use the newly returned revision for
    the next edit. Do not infer success from the visible window alone.
-7. Call **`libresprite_save`** with a relative `.ase` or `.aseprite` path. Existing
+5. Call **`libresprite_save`** with a relative `.ase` or `.aseprite` path. Existing
    files are refused unless `overwrite: true` is explicitly supplied.
 
 Example pixel-batch arguments (replace the IDs/revision with current results):
@@ -126,16 +126,15 @@ Example pixel-batch arguments (replace the IDs/revision with current results):
 
 | Tool | Purpose |
 | --- | --- |
-| `libresprite_launch` | Launch one new GUI process, initially paused |
+| `libresprite_launch` | Launch a visible editor and return its connected session |
 | `libresprite_connect` | Connect/reconnect and inspect bridge status |
-| `libresprite_set_paused` | Pause/resume agent mutations |
 | `libresprite_list_documents` | List IDs and identify the active document |
 | `libresprite_activate_document` | Explicit revision/previous-active guarded tab switch |
 | `libresprite_set_active_site` | Focus a layer/frame without editing document data |
 | `libresprite_close_document` | Confirmed saved/unmodified active-document close |
 | `libresprite_copy_cel` | Independent whole-cel copy within one sprite |
 | `libresprite_read_pixels` | Exact bounded raw RGBA/grayscale/indexed cel rows/runs |
-| `libresprite_interaction_state` | Lightweight readiness during gestures/dialogs/pause |
+| `libresprite_interaction_state` | Lightweight readiness during gestures/dialogs |
 | `libresprite_prepare_edit` | Read-only correction validation and dependency token |
 | `libresprite_apply_edit` | Single-use guarded correction across disjoint manual edits |
 | `libresprite_extract_mask` | Read-only alpha/value masks and seeded connected components |
@@ -196,7 +195,7 @@ Example pixel-batch arguments (replace the IDs/revision with current results):
 | `libresprite_undo` / `libresprite_redo` | One native undo transaction |
 | `libresprite_save` | Atomic native-file save inside the root |
 
-The current server offers **74 tools** by default. Four [sprite workflow tools](sprite-workflow.md)
+The current server offers **73 tools** by default. Four [sprite workflow tools](sprite-workflow.md)
 compose existing bridge operations or work offline.
 
 | Tool | Purpose |
@@ -209,7 +208,7 @@ compose existing bridge operations or work offline.
 An optional fifth tool, `libresprite_generate_candidate`, appears only with a
 configured local model port. No new native methods are required.
 
-The native bridge version remains **0.13.0**. Rebuild the editor
+The native bridge version is **0.14.0**. Rebuild the editor
 and start a **new development window** when upgrading: already-running windows
 keep their old native bridge. `libresprite_connect` reports `bridgeVersion`
 and supported native `methods` in new builds. Older bridge builds may not
@@ -218,28 +217,14 @@ not blindly retrying it.
 Restart/refresh the MCP server in your client after TypeScript upgrades too:
 already-running stdio servers retain their original tool schemas/catalog.
 
-## Visible user controls and navigation
+## Connection status and navigation
 
-Only bridge-enabled windows have the persistent bottom-right **AI control**:
+Only bridge-enabled windows show the read-only status label. **AI: Waiting**
+means there is no connected client. **AI: Connected** means the client can
+issue guarded operations. The label does not indicate an edit in progress.
 
-- **AI: Waiting (paused)**: no client; disabled. Disconnect always pauses edits.
-- **AI: Paused | Resume**: connected but agent mutations/navigation are blocked.
-- **AI: Enabled | Pause**: connected and permitted to issue guarded operations;
-  this does not mean an operation is currently running.
-
-Click **Pause** before manual work. That sets a local user-pause latch: the agent
-cannot override it with `set_paused(false)` (`USER_PAUSED`). It survives reconnect
-and only the editor's **Resume** button releases it. Ordinary startup/disconnect
-pauses without that latch can still be explicitly resumed through MCP.
-Resume refuses busy drawing/playback/dialogs. Pause is available regardless of
-the idle checks, but native work is synchronous: a click stops subsequent
-requests, not a request already executing on the UI thread. This is not a
-mid-operation cancellation button. `connect` returns `connected`, `paused`,
-`pausedByUser`, and `controlText` for diagnostics.
-
-All three navigation tools require a resumed bridge, current target revision,
-and idle GUI. They are **not read-only tools**, even where document data is
-unchanged; pausing also blocks agent-driven navigation and closing.
+All three navigation tools require a current target revision and an idle GUI.
+They change the editor view even when the document data stays unchanged.
 
 ### Activate an open document
 
@@ -249,7 +234,7 @@ sprite is active). If the person changes tabs in between, the request fails with
 `ACTIVE_DOCUMENT_CHANGED` rather than stealing focus. It selects an existing
 native view and restores its frame/layer; already-active targets keep the current
 view. No pixels, masks, saved state, revision, or undo history are changed.
-Busy target views are refused too. It does not implicitly open/save/resume.
+Busy target views are refused too. It does not implicitly open or save.
 
 ### Focus a frame or layer
 
@@ -278,7 +263,7 @@ After an uncertain response list documents instead of blindly retrying.
 For read-only frame differences and their exact measurement semantics, see
 [animation inspection](animation-inspection.md).
 
-The following operations require a resumed bridge, the active sprite/current
+The following operations require the active sprite/current
 revision, and idle GUI/target views. Frame arrays use explicit **zero-based**
 indices rather than an implicit timeline selection. Each request is one native
 undo transaction; invalid later targets cannot leave earlier targets edited.
@@ -391,7 +376,7 @@ GUI/native-file regressions, or `node scripts/demo-animation.mjs` for the
 
 ## Canvas, layers, masks, brushes, and indexed painting (v0.8.0)
 
-These edits require an active document/current revision, resumed bridge, and idle
+These edits require an active document/current revision and idle
 target views. Each request is one native undo transaction; unchanged requests
 preserve revision/history/focus. Invalid later targets or work limits cannot
 leave earlier changes applied. The same idle-view check now also applies to
@@ -521,8 +506,8 @@ regressions, or `node scripts/demo-editing.mjs` for the [step 3 review](testing-
 
 ## Layers, drawing, and animation
 
-Every mutating tool below requires the active `documentId`, `expectedRevision`,
-and a resumed bridge. Layer/frame operations use native undo transactions just
+Every mutating tool below requires the active `documentId` and `expectedRevision`.
+Layer/frame operations use native undo transactions just
 like pixel edits. Inspection now also reports `activeLayerId` and `activeFrame`;
 changing the active UI layer/frame alone does not change the document revision.
 Changing the pixel selection mask does.
@@ -649,7 +634,7 @@ select the explicit target layer/frame for visible feedback.
 preserving pixels, position, opacity, and user data. Other linked frames are
 unchanged, and native undo restores the link. Already-independent cels are
 no-ops; missing/locked/background targets are refused. All these mutations need
-the active document, current revision, and resumed bridge.
+the active document and current revision.
 
 Large off-canvas coordinates can make a small canvas patch require a huge
 temporary union image. The bridge now refuses a union over **32 MiB** (or one
@@ -692,7 +677,7 @@ mask bits/visibility/transformation state along with GUI layer/frame selection.
 default 96). Overlay highlights selected pixels cyan over the native composite;
 opacity 0 is the ordinary frame unchanged. Mask mode is opaque white selected
 pixels and transparent elsewhere. With no visible selection, it returns the
-ordinary frame or empty mask. It is read-only, works paused/inactive, and is
+ordinary frame or empty mask. It is read-only, works on inactive sprites, and is
 bounded to 1,048,576 output pixels. Ordinary render/export never burns the mask
 overlay into sprite pixels.
 
@@ -717,8 +702,8 @@ whole-cel clearing fallback.**
   masks/destinations are refused (`SELECTION_OUTSIDE_CANVAS` / `OUTSIDE_CANVAS`)
   rather than clipping or silently losing pixels.
 
-These selected pixel operations require the active document/current revision/
-resumed bridge. They select changed target layer/frame, are RGBA-only for now,
+These selected pixel operations require the active document/current revision.
+They select changed target layer/frame, are RGBA-only for now,
 and refuse locked/background/linked/shared-image targets. For indexed/grayscale
 sprites, whole-cel transforms/properties remain available. Indexed selection-aware
 painting uses `set_indexed_pixels`/`draw_brush_stroke`; selected-region moves/
@@ -736,7 +721,7 @@ Render the result and continue from the newly returned revision.
 
 ## Palettes and animation tags
 
-These mutations require the active document, current revision, and resumed bridge,
+These mutations require the active document and current revision,
 and use one native undo transaction per request. They leave GUI layer/frame
 selection alone. Save `.ase` regularly to preserve this editable metadata.
 
@@ -832,7 +817,7 @@ but **no document ID or revision**. Use `libresprite_open` when you want to edit
 that asset. There is no persistent thumbnail cache. Like native open, explicit
 in-root symlink aliases can resolve to an in-root asset; escapes are refused.
 
-Both tools work while paused, but still respect the GUI `BUSY` boundary.
+Both tools respect the GUI `BUSY` boundary.
 Thumbnail decoding loads native data rather than providing a hostile-input
 sandbox or a reduced-memory decoder. Only preview trusted files.
 
@@ -884,14 +869,14 @@ distance subtracts the step, clamped to 0–255.
   reduced opacity. Use an image/group filter to focus on moving elements.
 - The result is read-only PNG image content with revision/settings metadata.
   No selection, current frame, document pixels/history, or editor onion-skin
-  preference is changed. It works while paused and for inactive documents.
+  preference is changed. It works for inactive documents.
 
 ### Export PNGs safely
 
 `libresprite_export_png` writes one composited `frame` with optional `scale`.
 `libresprite_export_sprite_sheet` uses the same layout options and rendering as
 contact sheets. Both require the **active** `documentId`, current
-`expectedRevision`, a resumed bridge, and a root-relative `.png` `path`.
+`expectedRevision` and a root-relative `.png` `path`.
 
 PNG bytes are encoded first, written to a private unique sibling, then published
 atomically. Existing destinations are refused unless **`overwrite: true`** is
@@ -915,7 +900,7 @@ an export blindly.
 ### Animated GIF and APNG
 
 `libresprite_export_animation` publishes one animated file, using the same
-root-relative path, active-document/revision/session/pause, overwrite, and atomic
+root-relative path, active-document/revision/session, overwrite, and atomic
 publication safeguards as PNG export. Specify `format: "gif"` with a `.gif`
 path or `format: "apng"` with a `.apng` path. No document state, filename,
 saved state, undo history, or GIF options/preferences are changed. Exported files
@@ -986,10 +971,6 @@ supported—save `.ase` to retain the editable sprite.
   make MCP calls wait briefly, then return recoverable deferred/conflict results.
   Prepared corrections can rebase only when all dependencies remain unchanged.
   Strict native/direct operations still enforce revisions; no blind retries.
-- **Pause for exclusive manual control.** Native pause blocks agent operations; it
-  does not disable your mouse/keyboard or lock the document against you. There
-  is a dedicated AI Pause/Resume control in bridge-enabled editor status bars;
-  local pauses cannot be remotely overridden. Disconnect also pauses operations.
 - Mutations target only the **active GUI document**, with explicit document,
   layer, and frame identifiers. The bridge never silently switches documents
   for an edit. Create/open visibly select the new document.
@@ -1007,8 +988,8 @@ supported—save `.ase` to retain the editable sprite.
   response proving execution never began, then returns `deferred/applied:false`.
   Releasing a gesture does not leave a hidden queued edit. A verified pan over
   Standby is allowed for reads and corrections, not view-disrupting operations.
-- **Disconnect pauses the native bridge.** Reconnect, inspect, and explicitly
-  resume; do not assume a reconnected server is permitted to edit.
+- Disconnect leaves the editor and unsaved work open, clears prepared edits
+  and releases the client connection. Reconnect and inspect before continuing.
 - On a timeout/disconnect during an operation, the outcome is **unknown**:
   the native transaction may already have completed. The server never retries
   uncertain outcomes. Reconnect and inspect rather than blindly repeating.
@@ -1077,11 +1058,11 @@ python3 scripts/test-live-bridge.py
 `test-live-bridge.py` opens a **new real GUI process**, edits only its disposable
 sprites, and terminates only that test-owned process. It verifies PNG pixels,
 native undo/redo, cel cropping/clearing/recreation, save/reopen, revisions,
-deduplication, pause/reconnect, and path boundaries. It also runs the cases in
+deduplication, immediate editing on reconnect, and path boundaries. It also runs the cases in
 `scripts/bridge_workflow_cases.py`: geometry/fill/strokes, properties/locks,
 group traversal/copy/deletion/save/reopen, blank/independent frame insertion,
 durations/deletion/undo, tag ranges, and unsupported-palette guards.
-All ten layer/frame/drawing mutations are checked against session/pause/revision gates, and
+All ten layer/frame/drawing mutations are checked against session/revision gates, and
 an oversized frame copy must roll back its data, saved state, and selection.
 Linked-cel and background restrictions have explicit regression cases too.
 `scripts/bridge_preview_cases.py` adds directory pagination/limits/escapes,
@@ -1104,9 +1085,7 @@ pre-allocation patch/preview limits.
 `scripts/bridge_navigation_cases.py` covers explicit switching/previous-active
 guards, atomic frame/layer validation, hidden/locked/group review focus,
 pixel/mask/history/revision preservation, saved-only closing, replay/reopen, and
-unchanged saved files/other documents. The manual user-pause test is described in
-[testing-v0.6.md](testing-v0.6.md), with a real MCP demo that holds a connection
-for testing the button and refuses to override a local pause.
+unchanged saved files/other documents.
 `scripts/bridge_animation_cases.py` covers raw cel copying, frame ranges/tags/
 timing/link identities, atomic batches and selected-mask transforms, including
 undo after layer recreation. `scripts/bridge_editing_cases.py` adds exact all-mode
@@ -1129,7 +1108,7 @@ node scripts/demo-live.mjs --animation
 
 It uses the real MCP stdio protocol, creates a new demo sprite, draws it in
 several visible batches, exercises undo/redo, saves it, and returns a rendered
-PNG under `.runtime/`. It pauses the editor before disconnecting. Each run uses
+PNG under `.runtime/`. It disconnects and leaves the editor open. Each run uses
 a distinct socket and asset directory; it never changes another window.
 
 `--animation` adds a backdrop, an effects group, and four independent twinkling
@@ -1143,7 +1122,7 @@ saves returned metadata as its own separate sidecars (not an atomic bundle).
 It also copies selected sparkle pixels with pixel+mask undo/redo, writes
 `mushroom-selection.png` feedback, fills selected pixels, transforms a cel, and
 updates another cel's opacity before the exact native save/reopen check.
-Agent editing is paused at the end; you can still use LibreSprite's
+After the demo disconnects, use LibreSprite's
 play button to preview the animation manually.
 
 ## Native implementation notes
@@ -1210,7 +1189,7 @@ the **imported upstream baseline**, not the current modified working tree.
 The JSON parser is MIT-licensed nlohmann/json v3.11.3, pinned with provenance
 and its license under `vendor/`.
 
-### Verified milestone
+### Historical verification (before v0.14)
 
 On the development Apple Silicon Mac, the native build, fourteen Python helper/metadata
 tests, nine TypeScript/MCP tests, the baseline CLI smoke test, and the real GUI

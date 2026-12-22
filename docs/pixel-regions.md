@@ -6,7 +6,7 @@
 and explicit `x`, `y`, `width`, `height`. This reads ONE image layer's cel, not
 a composite or group. Hidden/locked/background/linked layers are readable.
 No visibility, opacity, blend, palette conversion or alpha normalization is applied.
-It works paused/inactive under the native read lock; finish GUI gestures/playback
+It works on inactive sprites under the native read lock; finish GUI gestures/playback
 and dialogs first. No selection/focus/history/preferences/saved state/files change.
 
 Origins are signed native coordinates (-32768…32767), so off-canvas cel pixels
@@ -43,7 +43,7 @@ tools. Already-running editors and the approved v0.9.0 package are not replaced.
 `libresprite_extract_mask` uses the same required image layer/frame and rectangle,
 but origins are in-canvas and the WHOLE rectangle must fit. At most **262,144
 samples** are examined; clipping is refused. It never borrows or changes the GUI
-selection. Raw hidden/locked/linked/background cels can be read while paused/inactive.
+selection. Raw hidden/locked/linked/background cels can be read on inactive sprites.
 
 - `criterion: nontransparent` (default): stored RGBA/grayscale alpha must be at
   least `minAlpha` (1…255, default 1). Indexed pixels match when their stored index
@@ -73,8 +73,8 @@ No smoothing, filling holes, landmarks or implicit fallback is performed.
 
 ## Atomic region/PNG stamping
 
-`libresprite_stamp_region` requires the active document/current revision, resumed
-bridge and idle GUI/views. Supply explicit `source`, **required** `mode`, and
+`libresprite_stamp_region` requires the active document/current revision
+and idle GUI/views. Supply explicit `source`, **required** `mode`, and
 1…256 unique `edits: [{layerId,frame,x,y}]`. One changed batch is one native Undo
 step, with all patches prepared before mutation. `dryRun: true` reports exact
 counts/bounds/`wouldEditCels`, edits zero cels, and preserves revision/save/redo state.

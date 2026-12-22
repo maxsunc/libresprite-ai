@@ -133,7 +133,7 @@ test("every MCP client receives onboarding instructions and can read shared guid
     await app.server.connect(serverTransport);
     await client.connect(clientTransport);
     assert.equal(client.getInstructions(), SERVER_INSTRUCTIONS);
-    assert.equal((await client.listTools()).tools.length, 74);
+    assert.equal((await client.listTools()).tools.length, 73);
     const resources = (await client.listResources()).resources;
     assert.deepEqual(resources.map(r => r.uri), ["libresprite://guides/getting-started", "libresprite://skills/pixel-animation", "libresprite://skills/pixel-art"]);
     const drawing = await client.readResource({ uri: resources[2]!.uri });

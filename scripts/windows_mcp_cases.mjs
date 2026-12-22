@@ -130,9 +130,7 @@ export async function exerciseAllTools(call, assets, artifacts) {
   const active = (await call("list_documents")).activeDocumentId;
   await edit("activate_document", { expectedActiveDocumentId: active });
   assert.equal((await call("list_documents")).activeDocumentId, originalId);
-  await call("set_paused", { paused: true });
   await call("render", { documentId, frame: 0, scale: 8 });
-  await call("set_paused", { paused: false });
   for (const name of ["all-tools.ase", "all-tools.png", "all-tools-sheet.png", "all-tools.gif", "all-tools.apng", "all-tools-indexed.ase", "all-tools-unlinked.ase"]) {
     const bytes = await readFile(path.join(assets, name));
     assert.ok(bytes.length > 16, name);

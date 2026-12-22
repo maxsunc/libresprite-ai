@@ -157,11 +157,9 @@ def test_cels_and_selection(client, assets, smoke):
     mutate("redo")
     assert selection_points() == ellipse
     overlay_before = current()
-    client.request("set_paused", {"paused": True})
     assert image("render_selection", mode="overlay", opacity=0) == image()
     assert image("render_selection", mode="mask", scale=2)[:2] == (32, 32)
     assert current() == overlay_before
-    client.request("set_paused", {"paused": False})
     for params in ({"x1": 16, "y1": 0, "x2": 16, "y2": 1}, {"x1": 0, "y1": 0, "x2": 1, "y2": 1, "shape": "polygon"}, {"x1": 0, "y1": 0, "x2": 1, "y2": 1, "mode": "bad"}):
         mutate("set_selection", params, "INVALID_PARAMS")
     mutate("modify_selection", {"action": "grow"}, "INVALID_PARAMS")
@@ -169,7 +167,7 @@ def test_cels_and_selection(client, assets, smoke):
     stale = current()["revision"]
     select(8, 8, 9, 9)
     mutate("fill_selection", {**paint(base), "color": red, "expectedRevision": stale}, "STALE_REVISION")
-    print("PASS: document-wide rectangle/ellipse masks and combinations, all/none/invert, unchanged saved state, no-ops, native selection undo/redo, paused PNG feedback and selection revision gates.")
+    print("PASS: document-wide rectangle/ellipse masks and combinations, all/none/invert, unchanged saved state, no-ops, native selection undo/redo, PNG feedback and selection revision gates.")
 
     selection_art = mutate("create_layer", {"name": "Selected art"})["createdLayerId"]
     target = paint(selection_art)
@@ -269,11 +267,7 @@ def test_cels_and_selection(client, assets, smoke):
     for method, params in guarded.items():
         mutate(method, {**params, "expectedRevision": current()["revision"] + 1}, "STALE_REVISION")
         mutate(method, {**params, "sessionId": "other-process"}, "SESSION_MISMATCH")
-    client.request("set_paused", {"paused": True})
-    for method, params in guarded.items():
-        mutate(method, params, "PAUSED")
     assert image("render_selection", mode="mask")[:2] == (16, 16)
-    client.request("set_paused", {"paused": False})
 
     linked = client.request("open", {"path": "linked.ase"})
     for method, params in guarded.items():
@@ -322,7 +316,7 @@ def test_cels_and_selection(client, assets, smoke):
     base = background["layers"][0]["layerId"]
     for method, params in (("update_cel", {"x": 1}), ("transform_cel", {"operation": "rotate_cw"}), ("unlink_cel", {}), ("fill_selection", {"color": red}), ("translate_selection", {"dx": 1, "dy": 0})):
         mutate(method, {**paint(base), **params}, "UNSUPPORTED_LAYER")
-    print("PASS: locked groups/background/linked guards, explicit unlink/undo and isolated editing, indexed/grayscale transforms, paused/inactive reads, session/pause/revision safety.")
+    print("PASS: locked groups/background/linked guards, explicit unlink/undo and isolated editing, indexed/grayscale transforms, inactive reads, session/revision safety.")
 
     # The previous workflow suite owns this 32-MiB sprite. An extreme cel offset
     # must be rejected BEFORE PatchCel tries to allocate a multi-gigabyte union.

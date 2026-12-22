@@ -79,13 +79,7 @@ def test_navigation(client, assets, smoke):
     assert state(a) == a_state and pixels(a) == a_pixels and state(b) == b_state and pixels(b) == b_pixels
     before = inspect(a)
     assert switch(a) == before  # Already active preserves its view and history.
-    client.request("set_paused", {"paused": True})
-    assert client.request("status")["controlText"] == "AI: Paused | Resume"
-    for method, params in (("activate_document", {**target(b), "expectedActiveDocumentId": a}), ("set_active_site", {**target(a), "frame": 0}), ("close_document", {**target(a), "confirm": True})):
-        reject(method, params, "PAUSED", [a, b])
-    client.request("set_paused", {"paused": False})
-    assert client.request("status")["controlText"] == "AI: Enabled | Pause"
-    print("PASS: revision/active-document/paused guards; site focus preserves pixels, masks, timing, saved state, and undo history.")
+    print("PASS: revision/active-document guards; site focus preserves pixels, masks, timing, saved state, and undo history.")
 
     # Close cannot force-discard, open dialogs, or accept stale state. A changed
     # document remains open, while undo back to saved permits explicit closing.

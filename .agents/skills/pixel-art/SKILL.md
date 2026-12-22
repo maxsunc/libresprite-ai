@@ -12,7 +12,7 @@ show the best version at the end unless the artist requests checkpoints.
 ## Establish the target
 
 - Check the client can see PNG results. Follow LibreSprite onboarding. One
-  writer per editor, resume only with permission, respect local Pause, inspect
+  writer per editor. Use `libresprite_launch` for a new session. Inspect
   current IDs and revisions, save unique copies under the artwork root. Never
   repeat an uncertain mutation or undo over manual work.
 - Record the game size, logical grid, facing, perspective, shape language,

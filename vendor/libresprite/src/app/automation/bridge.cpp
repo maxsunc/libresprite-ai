@@ -86,8 +86,7 @@
 #include "she/surface.h"
 #include "she/system.h"
 #include "ui/manager.h"
-#include "ui/button.h"
-#include "ui/tooltips.h"
+#include "ui/label.h"
 #include "ui/timer.h"
 #include "ui/view.h"
 #include "../../../../nlohmann/json.hpp"
@@ -286,21 +285,14 @@ public:
       std::ostringstream session;
       for (int i = 0; i < 4; ++i) session << std::hex << std::setw(8) << std::setfill('0') << random();
       m_session = session.str();
-      // Only opt-in editor processes get this persistent control. Ordinary
-      // status messages (brush, coordinates, etc.) cannot overwrite its state.
-      m_control.reset(new ui::Button("AI: Waiting (paused)"));
-      m_control->setId("automation-control");
-      setup_mini_look(m_control.get());
-      m_control->Click.connect([this] { toggleFromEditor(); });
-      auto tooltip = new ui::TooltipManager;
-      m_control->addChild(tooltip);
-      tooltip->addTooltipFor(m_control.get(), "Pause agent requests before manual work. A local pause can only be released here.", ui::TOP);
-      StatusBar::instance()->addChild(m_control.get());
-      updateControl();
+      // Only opt-in editors display the connection. The label has no actions.
+      m_indicator.reset(new ui::Label("AI: Waiting"));
+      StatusBar::instance()->addChild(m_indicator.get());
+      updateIndicator();
       m_timer.Tick.connect([this] { tick(); });
       m_timer.start();
     } catch (...) {
-      removeControl();
+      removeIndicator();
 #ifndef _WIN32
       close(m_listener);
       if (m_bound) unlink(m_path.c_str());
@@ -311,7 +303,7 @@ public:
   ~Impl() {
     m_timer.stop();
     disconnect();
-    removeControl();
+    removeIndicator();
 #ifndef _WIN32
     if (m_listener >= 0) close(m_listener);
     if (m_bound) unlink(m_path.c_str());
@@ -329,8 +321,8 @@ private:
   int m_listener = -1;
 #endif
   int m_client = -1;
-  bool m_bound = false, m_paused = true, m_pausedByUser = false;
-  std::unique_ptr<ui::Button> m_control;
+  bool m_bound = false;
+  std::unique_ptr<ui::Label> m_indicator;
   size_t m_sent = 0, m_cacheBytes = 0;
   Clock::time_point m_progress = Clock::now();
   std::deque<Cached> m_cache;
@@ -339,37 +331,17 @@ private:
     Clock::time_point created; bool used = false; size_t bytes; };
   std::deque<PreparedEdit> m_prepared;
 
-  void updateControl() {
-    if (!m_control) return;
-    m_control->setText(m_client < 0 ? "AI: Waiting (paused)" : m_paused ? "AI: Paused | Resume" : "AI: Enabled | Pause");
-    m_control->setEnabled(m_client >= 0);
-    if (m_control->parent()) m_control->parent()->layout();
-    m_control->invalidate();
+  void updateIndicator() {
+    m_indicator->setText(m_client < 0 ? "AI: Waiting" : "AI: Connected");
+    if (m_indicator->parent()) m_indicator->parent()->layout();
+    m_indicator->invalidate();
   }
-  void removeControl() {
-    if (!m_control) return;
-    auto parent = m_control->parent();
-    if (parent) parent->removeChild(m_control.get());
-    m_control.reset();
+  void removeIndicator() {
+    if (!m_indicator) return;
+    auto parent = m_indicator->parent();
+    if (parent) parent->removeChild(m_indicator.get());
+    m_indicator.reset();
     if (parent) parent->layout();
-  }
-  void toggleFromEditor() {
-    if (m_client < 0) return;
-    if (!m_paused) {
-      // Pausing never waits for an idle editor. Native operations are UI-thread
-      // synchronous: this stops the NEXT request, not an operation in progress.
-      m_paused = true;
-      m_pausedByUser = true;
-    } else {
-      try { uiIdle(); }
-      catch (const std::exception& error) {
-        StatusBar::instance()->setStatusText(3000, "%s", error.what());
-        return;
-      }
-      m_pausedByUser = false;
-      m_paused = false;
-    }
-    updateControl();
   }
   void disconnect() {
 #ifdef _WIN32
@@ -380,9 +352,7 @@ private:
     m_client = -1;
     m_input.clear(); m_output.clear(); m_sent = 0;
     m_prepared.clear(); // No delayed edit capability survives disconnect.
-    // Disconnect is a safety boundary: edits require explicit resume.
-    m_paused = true;
-    updateControl();
+    updateIndicator();
   }
   void tick() noexcept {
     try {
@@ -398,7 +368,7 @@ private:
         m_client = fd;
 #endif
         m_progress = Clock::now();
-        updateControl();
+        updateIndicator();
       }
       if ((!m_input.empty() || !m_output.empty()) && Clock::now() - m_progress > std::chrono::seconds(5)) { disconnect(); return; }
       if (!m_output.empty()) {
@@ -2158,7 +2128,7 @@ private:
     return stampRegion(document, params);
   }
   // No document contents are inspected while an unfinished native gesture owns
-  // them. This lightweight state query remains available then, and while paused.
+  // them. This lightweight state query remains available during gestures.
   Json interactionState(const Json& params) {
     bool pan = params.contains("allowPanning") ? boolean(params, "allowPanning") : true;
     auto ctx = UIContext::instance(); bool ready = true; std::string reason;
@@ -2176,10 +2146,8 @@ private:
         {"editorBounds", {{"x", bounds.x}, {"y", bounds.y}, {"width", bounds.w}, {"height", bounds.h}}},
         {"windowBounds", {{"x", window.x}, {"y", window.y}, {"width", window.w}, {"height", window.h}}}};
     }
-    auto control = m_control->bounds();
     return {{"schema", "libresprite-interaction-v1"}, {"ready", ready}, {"reason", reason.empty() ? Json(nullptr) : Json(reason)}, {"view", view},
-      {"controlBounds", {{"x", control.x}, {"y", control.y}, {"width", control.w}, {"height", control.h}}},
-      {"viewOnlyPanning", editor && editor->isViewOnlyPanning()}, {"paused", m_paused}, {"pausedByUser", m_pausedByUser},
+      {"viewOnlyPanning", editor && editor->isViewOnlyPanning()},
       {"activeDocumentId", ctx->activeDocument() ? Json(ctx->activeDocument()->id()) : Json(nullptr)}, {"sessionId", m_session}};
   }
   Json editGuard(Document* document, const Json& operation, const Json& preview, const Json* baseline = nullptr) {
@@ -2758,7 +2726,7 @@ private:
   Json dispatch(const std::string& method, const Json& params) {
     auto ctx = UIContext::instance();
     static const std::vector<std::string> methods = {
-      "status", "set_paused", "list_documents", "inspect", "render", "create", "open", "set_pixels", "undo", "redo", "save",
+      "status", "list_documents", "inspect", "render", "create", "open", "set_pixels", "undo", "redo", "save",
       "create_layer", "update_layer", "move_layer", "remove_layer", "add_frame", "remove_frame", "set_frame_duration",
       "draw_shape", "draw_stroke", "flood_fill", "list_assets", "preview_asset", "contact_sheet", "render_onion_skin",
       "export_png", "export_sprite_sheet", "set_palette", "remove_palette", "create_tag", "update_tag", "remove_tag",
@@ -2768,7 +2736,7 @@ private:
       "crop_canvas", "duplicate_layer", "reparent_layer", "draw_brush_stroke", "set_indexed_pixels", "set_polygon_selection",
       "set_bitmap_selection", "render_frame_diff", "render_layer", "analyze_animation", "edit_pixels", "translate_regions", "read_pixels", "extract_mask", "stamp_region", "interaction_state", "prepare_edit", "apply_edit"};
     require(std::find(methods.begin(), methods.end(), method) != methods.end(), "METHOD_NOT_FOUND", "Unknown bridge method.");
-    if (method == "status") return {{"protocolVersion", 1}, {"bridgeVersion", "0.13.0"}, {"methods", methods}, {"sessionId", m_session}, {"connected", m_client >= 0}, {"paused", m_paused}, {"pausedByUser", m_pausedByUser}, {"controlText", m_control ? m_control->text() : ""}, {"assetRoot", automation::utf8Path(m_root)}, {"pid",
+    if (method == "status") return {{"protocolVersion", 1}, {"bridgeVersion", "0.14.0"}, {"methods", methods}, {"sessionId", m_session}, {"connected", m_client >= 0}, {"assetRoot", automation::utf8Path(m_root)}, {"pid",
 #ifdef _WIN32
       GetCurrentProcessId()
 #else
@@ -2777,18 +2745,8 @@ private:
       }};
     require(text(params, "sessionId", 128) == m_session, "SESSION_MISMATCH", "This request belongs to a different editor process.");
     if (method == "interaction_state") return interactionState(params);
-    if (method == "set_paused") {
-      require(params.contains("paused") && params["paused"].is_boolean(), "INVALID_PARAMS", "paused must be boolean.");
-      bool paused = params["paused"].get<bool>();
-      require(paused || !m_pausedByUser, "USER_PAUSED", "Agent edits were paused in the editor. Click Resume in the editor to release the local pause.");
-      if (!paused) uiIdle();
-      m_paused = paused;
-      updateControl();
-      return {{"paused", m_paused}, {"pausedByUser", m_pausedByUser}, {"sessionId", m_session}};
-    }
     bool read = readMethod(method);
     bool panSafe = read || correctionMethod(method) || method == "apply_edit";
-    require(read || !m_paused, "PAUSED", "Bridge is paused. Explicitly resume before modifying documents.");
     uiIdle(panSafe);
     if (method == "list_assets") return listAssets(params);
     if (method == "preview_asset") return previewAsset(params);
@@ -2800,7 +2758,7 @@ private:
         documentViewsIdle(document, true);
         documents.push_back(summary(document));
       }
-      return {{"documents", documents}, {"activeDocumentId", ctx->activeDocument() ? Json(ctx->activeDocument()->id()) : Json(nullptr)}, {"paused", m_paused}, {"sessionId", m_session}};
+      return {{"documents", documents}, {"activeDocumentId", ctx->activeDocument() ? Json(ctx->activeDocument()->id()) : Json(nullptr)}, {"sessionId", m_session}};
     }
     if (method == "create") {
       require(ctx->documents().size() < 32, "LIMIT_EXCEEDED", "At most 32 documents may be opened through this bridge.");

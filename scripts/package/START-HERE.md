@@ -23,10 +23,9 @@ The manifest and `docs/live-bridge.md` identify the bundled version/tool catalog
    client. Reload only the client you configured, when safe.
    For manual configuration instead, configure your client to run `bash` with
    the single argument `/absolute/path/to/package/mcp/start-mcp.sh`.
-4. Ask the agent to call `libresprite_launch` → `libresprite_connect` → explicitly
-   resume. This opens a **new** opt-in window; it does not attach to the ordinary
-   window from step 1. Editing starts paused. Pause before manual work; a local
-   editor Pause cannot be remotely overridden.
+4. Ask the agent to launch LibreSprite. `libresprite_launch` opens a **new**
+   window and connects automatically. Editing is enabled immediately.
+   The ordinary window from step 1 stays separate.
 
 Default MCP assets: `~/Pictures/LibreSprite AI MCP/`. Default socket: the system
 temporary directory's private `lsai-<uid>/b.sock`. Launch creates these when
@@ -36,9 +35,8 @@ needed. `LIBRESPRITE_ASSET_ROOT`, `LIBRESPRITE_SOCKET`, and
 No artwork or runtime logs are stored inside the package.
 
 `doctor.sh --connect` is optional: it briefly connects to the configured editor
-and reads status/version. **Closing that connection pauses the editor**; it can
-also be refused when another client is connected. Default diagnostics never
-connect, resume, retry edits, or remove stale sockets.
+and reads status/version. Use it only when no agent owns the editor.
+Default diagnostics never connect, retry edits or remove stale sockets.
 
 Optional integrity checks (Python 3 / macOS built-in tools):
 

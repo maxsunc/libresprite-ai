@@ -5,8 +5,7 @@
 <h1 align="center">LibreSprite AI</h1>
 
 Draw and animate pixel art alongside an AI agent in a real LibreSprite window.
-Watch the agent work, pause it when you want to take over, and undo its edits
-with the editor's normal Undo command.
+Watch the agent work and undo its edits with the editor's normal Undo command.
 
 ## Download the alpha
 
@@ -24,7 +23,7 @@ The Mac build is ad-hoc signed and unnotarized. The Windows build is unsigned.
 Your OS may show a warning. Check the [release notes and checksums](https://github.com/maxsunc/libresprite-ai/releases/tag/v0.13.0-alpha.1)
 before opening the app. Test with copies of your artwork.
 
-**Source alpha — v0.13.0.** This independent LibreSprite fork is
+**Source alpha — v0.14.0.** This independent LibreSprite fork is
 [GPL-2.0-only](LICENSE.md). [Build from source](#build-from-source).
 
 ## Design and review sprites
@@ -64,8 +63,9 @@ cd libresprite-ai
    [client setup guide](docs/setup.md) for supported configuration formats.
 3. **Make a test sprite.** Use a disposable artwork folder and try the
    [first-sprite prompt](docs/setup.md#3-verify-and-make-the-first-sprite).
-   Agent editing starts paused. A pause set with the editor’s **Pause** button
-   can only be lifted in the editor.
+   With the v0.14 source build, ask your agent to “Launch LibreSprite.”
+   It opens a new window and connects in one call. Editing starts enabled.
+   The v0.13 downloads above still use the older launch and resume steps.
 
 ## Contribute
 

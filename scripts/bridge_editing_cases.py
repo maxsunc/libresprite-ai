@@ -100,16 +100,12 @@ def test_editing_workflows(client, assets, smoke):
     for method, args in new_edits:
         mutate(method, {**args, "sessionId": "not-this-editor"}, "SESSION_MISMATCH")
         mutate(method, {**args, "expectedRevision": current()["revision"] + 1}, "STALE_REVISION")
-    client.request("set_paused", {"paused": True})
-    for method, args in new_edits:
-        mutate(method, args, "PAUSED")
-    client.request("set_paused", {"paused": False})
     assert stable() == state
     second = client.request("create", {"width": 16, "height": 16, "name": "Inactive guard"})
     for method, args in new_edits:
         mutate(method, args, "INACTIVE_DOCUMENT")
     client.request("activate_document", {**target(), "expectedActiveDocumentId": second["documentId"]})
-    print("PASS: all eight new editing methods enforce session/current-revision/pause/active-document gates without data/history/focus changes.")
+    print("PASS: all eight new editing methods enforce session/current-revision/active-document gates without data/history/focus changes.")
 
     # All frames, cropped/off-canvas image bytes, linked data moved exactly once,
     # mask shift/clipping, complete cel removal and native undo restoration.

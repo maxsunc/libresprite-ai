@@ -20,10 +20,6 @@ const transport = new StdioClientTransport({
   stderr: "pipe",
 });
 const client = new Client({ name: "libresprite-animation-review", version: "0.9.0" });
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-let stopping = false;
-process.once("SIGINT", () => { stopping = true; });
-process.once("SIGTERM", () => { stopping = true; });
 async function request(method, args = {}, error) {
   const response = await client.callTool({ name: `libresprite_${method}`, arguments: args });
   const result = JSON.parse(response.content.find((item) => item.type === "text").text);
@@ -42,14 +38,7 @@ try {
   transport.stderr?.pipe(process.stderr);
   assert.ok((await client.listTools()).tools.some((tool) => tool.name === "libresprite_edit_cels"));
   const launched = await request("launch");
-  const deadline = Date.now() + 15_000;
-  let status;
-  while (true) {
-    try { status = await request("connect"); break; }
-    catch (error) { if (Date.now() > deadline) throw error; await wait(100); }
-  }
-  assert.ok(status.methods.includes("edit_cels"));
-  await request("set_paused", { paused: false });
+  assert.ok(launched.methods.includes("edit_cels"));
   let doc = await request("create", { width: 48, height: 48, name: "Step 2 animation review" });
   documentId = doc.documentId;
   const body = doc.layers[0].layerId;
@@ -92,26 +81,11 @@ try {
   await edit("export_animation", { path: "review.gif", format: "gif", scale: 4, loop: true });
   await edit("export_sprite_sheet", { path: "review-contact.png", columns: 5, scale: 4, padding: 2 });
   await edit("set_active_site", { layerId: body, frame: 2 });
-  await request("set_paused", { paused: true });
   const inspected = await request("inspect", { documentId });
-  const review = { ...launched, bridgeVersion: status.bridgeVersion, documentId, layerIds: { body, accent, extra }, revision: inspected.revision, frames: 5, lastUndoStep: "Atomic six-cel position/opacity change across three frames", assets: ["before-batch.ase", "after-batch.ase", "review.gif", "review-contact.png"] };
+  const review = { ...launched, documentId, layerIds: { body, accent, extra }, revision: inspected.revision, frames: 5, lastUndoStep: "Atomic six-cel position/opacity change across three frames", assets: ["before-batch.ase", "after-batch.ase", "review.gif", "review-contact.png"] };
   await writeFile(path.join(directory, "review.json"), JSON.stringify(review, null, 2) + "\n");
   console.log(JSON.stringify(review, null, 2));
-  console.log("READY: five-frame animation, three layers, saved before/after files and GIF/contact previews. Connected and paused. ONE native Undo removes the entire last multi-frame cel batch; Redo restores it. Test playback/scrubbing/Pause/Resume. The monitor makes NO further document edits. Ctrl+C disconnects and leaves the GUI open.");
-  let lastState;
-  while (!stopping) {
-    status = await request("connect");
-    const state = JSON.stringify({ paused: status.paused, pausedByUser: status.pausedByUser, controlText: status.controlText });
-    if (state !== lastState) {
-      console.log(state);
-      if (status.pausedByUser) {
-        await request("set_paused", { paused: false }, "USER_PAUSED");
-        console.log("PASS: remote resume cannot override an editor-side pause.");
-      }
-      lastState = state;
-    }
-    await wait(500);
-  }
+  console.log("READY: five-frame animation, three layers, saved before/after files and GIF/contact previews. ONE native Undo removes the entire last multi-frame cel batch; Redo restores it. The editor stays open for review.");
 } finally {
   await client.close();
 }
