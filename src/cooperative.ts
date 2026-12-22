@@ -11,7 +11,7 @@ const unguardedNavigation = new Set(["create", "open"]);
 
 export async function cooperativeRequest(bridge: BridgeClient, method: string, params: BridgeResult,
   signal?: AbortSignal, waitMs = 2000): Promise<BridgeResult> {
-  const enabled = bridge.supports("interaction_state") && !["status", "set_paused", "interaction_state"].includes(method);
+  const enabled = bridge.supports("interaction_state") && !["status", "interaction_state"].includes(method);
   const deadline = Date.now() + waitMs;
   while (true) {
     if (signal?.aborted) throw new BridgeError("ABORTED", "Cooperative wait cancelled; no further request was sent.", { notStarted: true });
@@ -33,8 +33,6 @@ export async function cooperativeRequest(bridge: BridgeClient, method: string, p
         const state = await bridge.request("interaction_state", {
           ...(params.documentId === undefined ? {} : { documentId: params.documentId }), allowPanning: panSafe.has(method),
         }, signal);
-        if (state.paused && !reads.has(method)) throw new BridgeError(state.pausedByUser ? "USER_PAUSED" : "PAUSED",
-          "Agent edits are paused. Do not resume automatically; a local pause requires the person's Resume button.", { notStarted: true });
         if (state.ready === true) break;
         if (state.reason && state.reason !== "BUSY") return { status: "conflict", applied: false, reason: state.reason, method,
           nextAction: "The target is no longer available. Inspect the session/documents and reconsider; no edit was applied." };

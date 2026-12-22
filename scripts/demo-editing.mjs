@@ -1,5 +1,5 @@
 // Step 3 review over actual MCP in a NEW editor. GPL-2.0-only.
-// Generated sprites only; Ctrl+C disconnects/pauses and leaves the GUI open.
+// Generated sprites only; The demo disconnects and leaves the GUI open.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -22,10 +22,6 @@ const transport = new StdioClientTransport({
   stderr: "pipe",
 });
 const client = new Client({ name: "libresprite-editing-review", version: "0.9.0" });
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-let stopping = false;
-process.once("SIGINT", () => { stopping = true; });
-process.once("SIGTERM", () => { stopping = true; });
 async function request(method, args = {}, error) {
   const response = await client.callTool({ name: `libresprite_${method}`, arguments: args });
   const result = JSON.parse(response.content.find((item) => item.type === "text").text);
@@ -72,15 +68,7 @@ try {
   transport.stderr?.pipe(process.stderr);
   assert.ok((await client.listTools()).tools.some((tool) => tool.name === "libresprite_draw_brush_stroke"));
   const launched = await request("launch");
-  const deadline = Date.now() + 15_000;
-  let status;
-  while (true) {
-    try { status = await request("connect"); break; }
-    catch (error) { if (Date.now() > deadline) throw error; await wait(100); }
-  }
-  // The approved v0.9 package remains a valid step-3 regression target.
-  assert.ok(status.methods.includes("draw_brush_stroke"));
-  await request("set_paused", { paused: false });
+  assert.ok(launched.methods.includes("draw_brush_stroke"));
   let doc = await request("create", { width: 48, height: 48, name: "Step 3 — RGBA crystal / crop undo" });
   documentId = doc.documentId;
   const rgbaDocumentId = documentId;
@@ -139,11 +127,10 @@ try {
   await edit("export_png", { path: "indexed-crystal.png", frame: 0, scale: 5 });
   await activate(rgbaDocumentId);
   await edit("set_active_site", { layerId: gem, frame: 1 });
-  await request("set_paused", { paused: true });
   doc = await request("inspect", { documentId });
   assert.equal(doc.revision, rgbaRevision);
   const review = {
-    ...launched, bridgeVersion: status.bridgeVersion, ...(packagedMcp ? { packagedMcp } : {}),
+    ...launched, ...(packagedMcp ? { packagedMcp } : {}),
     rgba: { documentId: rgbaDocumentId, revision: doc.revision, layerIds: { base, scene, group, gem, shine, study, border }, frames: 3, beforeSize: [64, 56], afterSize: [48, 48] },
     indexed: { documentId: indexedDocumentId, layerId: indexedLayer, paletteSize: swatches.length, transparentIndex: 0 },
     lastUndoStep: "ALL-frame canvas crop: restores original size, discarded gold stars and selection in ONE Undo",
@@ -151,21 +138,7 @@ try {
   };
   await writeFile(path.join(directory, "review.json"), JSON.stringify(review, null, 2) + "\n");
   console.log(JSON.stringify(review, null, 2));
-  console.log("READY: generated RGBA/indexed crystals. Connected and paused on RGBA after crop. ONE native Undo restores the 64×56 canvas, outside gold stars on ALL three frames, and full sparse mask; Redo returns to 48×48. Other tab is an eight-color indexed sprite. The monitor makes NO further document edits/navigation. Ctrl+C disconnects but leaves the GUI open.");
-  let lastState;
-  while (!stopping) {
-    status = await request("connect");
-    const state = JSON.stringify({ paused: status.paused, pausedByUser: status.pausedByUser, controlText: status.controlText });
-    if (state !== lastState) {
-      console.log(state);
-      if (status.pausedByUser) {
-        await request("set_paused", { paused: false }, "USER_PAUSED");
-        console.log("PASS: remote resume cannot override an editor-side pause.");
-      }
-      lastState = state;
-    }
-    await wait(500);
-  }
+  console.log("READY: generated RGBA/indexed crystals. Active on RGBA after crop. ONE native Undo restores the 64×56 canvas, outside gold stars on ALL three frames, and full sparse mask; Redo returns to 48×48. Other tab is an eight-color indexed sprite. The editor stays open for review.");
 } finally {
   await client.close();
 }

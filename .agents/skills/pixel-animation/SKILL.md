@@ -21,19 +21,18 @@ decisions; deliver the best reviewed result for the human's final review.
   approval of the brief, key poses, rough pass, or routine corrections. Follow a
   user's explicit request for intermediate reviews instead when given.
 - Make reasonable assumptions and state them briefly. Interrupt only for a real
-  blocker: missing access/input essential to proceed, a manual pause, or permission
+  blocker: missing access/input essential to proceed, or permission
   needed for destructive changes to existing work. Do not stop merely because
   video-capable review or a subagent is unavailable.
 - Use the actual LibreSprite MCP tool schemas, discovering tools as needed. Inspect
   existing artwork and the editor session before editing. Connect to an existing
-  bridge when possible; do not launch duplicate editors unnecessarily.
+  available bridge or call `libresprite_launch` to launch and connect in one step.
 - Use current document/layer IDs, revisions, and explicit zero-based frame indices.
   Reinspect after structural changes. Keep one writer. Preserve user edits, locks,
   unrelated layers, and originals; work on a new native copy for existing assets.
-- Respect manual pauses. Never bypass guards or blindly replay mutations after a
+- Never bypass guards or blindly replay mutations after a
   timeout/disconnect. Reconnect and inspect uncertain outcomes; replan on conflicts.
-  A deferred operation is not queued. Ordinary waiting is not permission to resume
-  a user-paused editor.
+  A deferred operation is not queued.
 - Keep checkpoints and exports inside the configured asset root with unique names.
   Never overwrite originals or roll back across intervening manual work.
 
@@ -178,7 +177,7 @@ playback when supported. Require a short ranked defect report with frame ranges,
 visible evidence, proposed fixes, and limitations. Let it inspect before seeing
 the creator's self-assessment to reduce agreement bias.
 
-The reviewer is **read-only**: no editor writes, navigation, resume, save, or Undo.
+The reviewer is **read-only**: no editor writes, navigation, save, or Undo.
 The main agent remains the sole writer and judges recommendations against visible
 evidence. A reviewer without temporal input must not claim temporal verification.
 Without subagents, perform the same checklist as a separate self-review pass; do

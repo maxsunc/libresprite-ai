@@ -4,7 +4,7 @@ Use an image-capable MCP client. Read the [drawing skill](../.agents/skills/pixe
 for new art and the [animation skill](../.agents/skills/pixel-animation/SKILL.md)
 for motion. The client can also read `libresprite://skills/pixel-art` and
 `libresprite://skills/pixel-animation`. The four new default tools run in the
-TypeScript server using existing v0.13 bridge operations. Rebuild dependencies
+TypeScript server using native bridge operations. Rebuild the editor
 and the server, then refresh your client when safe.
 
 ## Try a drawing study
@@ -15,7 +15,7 @@ and the server, then refresh your client when safe.
 > Save the layered drawing and a reference for a later walk. Use unique names.
 
 Follow [session rules](cooperative-editing.md). Use one writer, inspect live
-IDs and revisions, never override Pause, and obtain permission before resuming.
+IDs and revisions, and recheck the document after manual changes.
 All coordinates and frame indices below are zero-based native pixels and
 example IDs need replacing. Use only trusted art in the configured root.
 

@@ -1,4 +1,4 @@
-// GPL-2.0-only. Read-only diagnostics; never launches a GUI, resumes, or edits.
+// GPL-2.0-only. Read-only diagnostics; never launches a GUI or edits.
 import { constants } from "node:fs";
 import { access, lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { execFile } from "node:child_process";
@@ -33,7 +33,7 @@ export async function diagnose(options: ServerOptions, connect = false): Promise
   try {
     const manifest = JSON.parse(await readFile(path.join(resources, "package-manifest.json"), "utf8")) as { version: string; minimumMacOS: string; platform?: string };
     await access(path.join(resources, "data/gui.xml"));
-    add("resources", manifest.version === "0.13.0" && (!windows || manifest.platform === "win32-x64") ? "ok" : "error",
+    add("resources", manifest.version === "0.14.0" && (!windows || manifest.platform === "win32-x64") ? "ok" : "error",
       `Package ${manifest.version}; ${windows ? manifest.platform : `macOS ${manifest.minimumMacOS}+`}; ${resources}`);
     if (windows) add("signature", "warning", "Experimental unsigned Windows package; only run a package you trust.");
     if (process.platform === "darwin") {
@@ -92,10 +92,10 @@ export async function diagnose(options: ServerOptions, connect = false): Promise
     const bridge = new BridgeClient(options.socketPath, 3000);
     try {
       const status = await bridge.request("status");
-      add("bridge", status.bridgeVersion === "0.13.0" ? "ok" : "error", JSON.stringify(status));
+      add("bridge", status.bridgeVersion === "0.14.0" ? "ok" : "error", JSON.stringify(status));
     } catch (error) { add("bridge", "error", String(error)); }
     finally { bridge.close(); }
-    add("disconnect", "warning", "Explicit diagnostic connection closed: the editor pauses on disconnect. It was never resumed or edited.");
+    add("disconnect", "ok", "Diagnostic connection closed without editing.");
   }
   add("preferences", "ok", windows
     ? path.join(process.env.APPDATA ?? os.homedir(), "LibreSprite AI")

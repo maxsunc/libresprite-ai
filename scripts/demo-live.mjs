@@ -1,5 +1,5 @@
 // End-to-end demonstration through the actual MCP stdio protocol. GPLv2.
-// Leaves its own editor open and paused. Never attaches to another window.
+// Leaves its own editor open. Never attaches to another window.
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -36,12 +36,6 @@ try {
   transport.stderr?.pipe(process.stderr);
   assert.ok((await client.listTools()).tools.some((tool) => tool.name === "libresprite_draw_shape"));
   console.log((await call("libresprite_launch")).metadata);
-  const deadline = Date.now() + 15_000;
-  while (true) {
-    try { await call("libresprite_connect"); break; }
-    catch (error) { if (Date.now() > deadline) throw error; await wait(100); }
-  }
-  await call("libresprite_set_paused", { paused: false });
   let document = (await call("libresprite_create", { width: 32, height: 32, name: animation ? "MCP animation demo - mushroom" : "MCP live demo - mushroom" })).metadata;
   const documentId = document.documentId;
   const layerId = document.layers[0].layerId;
@@ -168,7 +162,6 @@ try {
     // The bridge publishes only the PNG atomically. This optional demo-owned
     // sidecar is written separately from the returned tool-result manifest.
     await writeFile(path.join(assets, "mushroom-sheet.json"), JSON.stringify(exportedSheet.metadata.sheet, null, 2) + "\n", { flag: "wx" });
-    await call("libresprite_set_paused", { paused: true });
     const sheetPreview = await call("libresprite_contact_sheet", { documentId, ...layout });
     assert.deepEqual(exportedSheet.metadata.sheet, sheetPreview.metadata.sheet);
     assert.deepEqual(await readFile(path.join(assets, "mushroom-sheet.png")), Buffer.from(sheetPreview.content.find((item) => item.type === "image").data, "base64"));
@@ -181,7 +174,6 @@ try {
     const onions = await call("libresprite_render_onion_skin", { documentId, frame: 1, layerId: effects, position: "front", scale: 8 });
     await writeFile(path.join(assets, "mushroom-onion-skin.png"), Buffer.from(onions.content.find((item) => item.type === "image").data, "base64"));
     assert.equal((await call("libresprite_inspect", { documentId })).metadata.revision, document.revision);
-    await call("libresprite_set_paused", { paused: false });
     const reopened = (await call("libresprite_open", { path: filename })).metadata;
     assert.deepEqual(reopened.frames.map((frame) => frame.durationMs), [100, 150, 100, 200]);
     assert.equal(reopened.layers.length, 4);
@@ -193,16 +185,14 @@ try {
     }
   }
   await writeFile(path.join(directory, "result.json"), JSON.stringify({ ...document, png, assetRoot: assets }, null, 2) + "\n");
-  await call("libresprite_set_paused", { paused: true });
   console.log(animation
     ? "PASS: real MCP -> grouped animation, cel transforms/selection copy+fill+undo, palettes/tags, exact save/reopen, previews and PNG/sheet/GIF/APNG exports."
     : "PASS: real MCP stdio -> native GUI -> pixel batches -> PNG -> undo/redo -> .ase save.");
   console.log(`Preview: ${png}`);
   if (animation) console.log(`Sprite sheet: ${path.join(assets, "mushroom-sheet.png")}`);
   if (animation) console.log(`Animated exports: ${path.join(assets, "mushroom-animation.gif")} and .apng`);
-  console.log("The demo editor is left open and paused. Close it when finished.");
-  if (animation) console.log("Agent editing is paused; use LibreSprite's play button to preview the animation.");
+  console.log("The demo editor is left open. Close it when finished.");
+  if (animation) console.log("Use LibreSprite's play button to preview the animation.");
 } finally {
-  try { await call("libresprite_set_paused", { paused: true }); } catch {}
   await client.close();
 }

@@ -28,15 +28,14 @@ test("MCP tools enforce schemas, deliver image content, and report native errors
       methods.push(request.method);
       requests.push(request);
       let result: Record<string, unknown> = { ok: true };
-      if (request.method === "status") result = { protocolVersion: 1, sessionId: "session", paused: true };
+      if (request.method === "status") result = { protocolVersion: 1, sessionId: "session", connected: true };
       else assert.equal(request.params.sessionId, "session");
       if (["render", "preview_asset", "contact_sheet", "render_onion_skin", "render_selection", "render_frame_diff", "render_layer"].includes(request.method)) {
         assert.equal(request.params.scale, 1);
         result = { revision: 2, pngBase64: "iVBORw0KGgo=", frame: 0 };
       }
       if (request.method === "extract_mask") result = request.params.preview ? { revision: 2, pngBase64: "iVBORw0KGgo=" } : { revision: 2 };
-      if (request.method === "set_paused" && request.params.paused === false) socket.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, error: { message: "Resume locally in the editor", data: { code: "USER_PAUSED" } } }) + "\n");
-      else if (request.method === "set_pixels") socket.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, error: { message: "Paused", data: { code: "PAUSED" } } }) + "\n");
+      if (request.method === "set_pixels") socket.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, error: { message: "Locked", data: { code: "LAYER_LOCKED" } } }) + "\n");
       else socket.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, result }) + "\n");
     });
   });
@@ -48,7 +47,7 @@ test("MCP tools enforce schemas, deliver image content, and report native errors
     await application.server.connect(serverTransport);
     await client.connect(clientTransport);
     const tools = (await client.listTools()).tools;
-    assert.equal(tools.length, 74);
+    assert.equal(tools.length, 73);
     assert.equal(tools.find((tool) => tool.name === "libresprite_inspect")?.annotations?.readOnlyHint, true);
     await client.callTool({ name: "libresprite_connect", arguments: {} });
     const rendered = await client.callTool({ name: "libresprite_render", arguments: { documentId: 1, frame: 0 } });
@@ -64,12 +63,10 @@ test("MCP tools enforce schemas, deliver image content, and report native errors
     const invalid = await client.callTool({ name: "libresprite_set_pixels", arguments: { documentId: 1, layerId: 1, frame: 0, pixels: [] } });
     assert.equal(invalid.isError, true);
     assert.equal(methods.length, before);
-    const paused = await client.callTool({ name: "libresprite_set_pixels", arguments: { documentId: 1, expectedRevision: 1, layerId: 1, frame: 0, pixels: [{ x: 0, y: 0, r: 1, g: 2, b: 3, a: 255 }] } });
-    assert.equal(paused.isError, true);
-    assert.equal(JSON.parse((paused.content as Array<{ text: string }>)[0]!.text).code, "PAUSED");
-    const localPause = await client.callTool({ name: "libresprite_set_paused", arguments: { paused: false } });
-    assert.equal(localPause.isError, true);
-    assert.equal(JSON.parse((localPause.content as Array<{ text: string }>)[0]!.text).code, "USER_PAUSED");
+    const locked = await client.callTool({ name: "libresprite_set_pixels", arguments: { documentId: 1, expectedRevision: 1, layerId: 1, frame: 0, pixels: [{ x: 0, y: 0, r: 1, g: 2, b: 3, a: 255 }] } });
+    assert.equal(locked.isError, true);
+    assert.equal(JSON.parse((locked.content as Array<{ text: string }>)[0]!.text).code, "LAYER_LOCKED");
+    assert.ok(!tools.some(tool => tool.name === "libresprite_set_paused"));
     assert.equal(tools.find((tool) => tool.name === "libresprite_close_document")?.annotations?.destructiveHint, true);
     for (const method of ["edit_pixels", "translate_regions", "stamp_region"]) {
       const annotations = tools.find((tool) => tool.name === `libresprite_${method}`)?.annotations;
@@ -331,7 +328,7 @@ test("stdio EOF closes the native connection and exits without killing an editor
     socket.setEncoding("utf8");
     socket.on("data", (data) => {
       const request = JSON.parse(data.toString());
-      socket.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, result: { protocolVersion: 1, sessionId: "s", paused: true } }) + "\n");
+      socket.write(JSON.stringify({ jsonrpc: "2.0", id: request.id, result: { protocolVersion: 1, sessionId: "s", connected: true } }) + "\n");
     });
   });
   await new Promise<void>((resolve) => native.listen(endpoint, resolve));

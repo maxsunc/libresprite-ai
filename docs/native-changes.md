@@ -1,5 +1,12 @@
 # Native changes from the pinned LibreSprite source
 
+## v0.14.0 — Connection status
+
+The shared macOS and Windows bridge in `src/app/automation/bridge.cpp` displays
+a passive connection label. It accepts guarded edits immediately after connection
+and drops prepared edits on disconnect. The older button, pause state, RPC and
+control geometry described in earlier milestones have been removed.
+
 ## 2026-11-28 — app icon
 
 The upstream mascot gets a pink pixel-art bow and blush. The variant replaces the

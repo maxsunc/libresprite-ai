@@ -1,4 +1,4 @@
-# v0.13 cooperative-editing regression checklist
+# Cooperative-editing regression checklist
 
 Use this checklist to test changes to cooperative editing in a source checkout.
 The test commands do not install an application or update personal MCP configuration.
@@ -50,9 +50,9 @@ node dist/index.js
 
 The last command is an MCP stdio server, not a terminal REPL: use it as a **separate
 test client's** server command/environment. No changes to your normal client
-configuration are required. Run `libresprite_launch`, then `libresprite_connect`.
-Verify bridge version `0.13.0` and a 70-tool catalog for the original release (74 default tools on current main). Explicitly resume. Existing
-running editors and packaged servers may still be v0.12 or earlier.
+configuration are required. Run `libresprite_launch` and verify it returns
+`connected: true` and bridge version `0.14.0`. Check for 73 default tools and
+create a test sprite directly without a separate connect call.
 
 Create generated test artwork through the tools; do not open your master sprites.
 Ask the test agent to follow [the cooperative result contract](cooperative-editing.md)
@@ -66,7 +66,7 @@ ignores `deferred`/`conflict` cannot be expected to continue correctly.
   Navigation/closing/Undo/canvas operations must wait/refuse, not disrupt the pan.
 - [ ] **Held drawing:** start a stroke while an AI request is running. No partial
   artwork reads/writes. A short gesture allows continued work after revalidation;
-  a >2-second hold returns deferred without pausing or leaving a native queued edit.
+  a >2-second hold returns deferred without leaving a native queued edit.
 - [ ] **Disjoint edits:** prepare a correction, draw elsewhere, then apply.
   User work stays intact, `rebased:true`, user/AI Undo steps are separate.
 - [ ] **Overlap:** paint a protected target/source before apply. Conflict returns
@@ -80,8 +80,9 @@ ignores `deferred`/`conflict` cannot be expected to continue correctly.
   test a cloned view with an unfinished gesture. All target views must be safe.
 - [ ] **Strict tools:** a completed manual edit before an old-revision write must
   return a conflict. The agent must inspect/replan, not silently substitute revisions.
-- [ ] **Pause:** click local Pause while the agent is waiting; no further AI write.
-  Remote resume returns `USER_PAUSED`. Only your Resume button releases the latch.
+- [ ] **Connection label** shows **AI: Connected** during a session and
+  **AI: Waiting** after disconnect. Clicking it has no effect. Reconnect with
+  `libresprite_connect` and verify that a new guarded edit succeeds immediately.
 - [ ] **Dialogs/playback:** do not bypass their safety guards; wait/defer sensibly.
 - [ ] **Navigation:** changing active document during waiting must not silently
   switch back or apply an old plan. Prepared tokens remain document-specific.
@@ -89,7 +90,7 @@ ignores `deferred`/`conflict` cannot be expected to continue correctly.
   selection, focus, modified/saved state and clean no-op/conflict history.
 - [ ] **Disconnect/cancellation/closure:** cancelled waits/unsent requests send no
   later writes (already transmitted requests can complete; inspect their outcome);
-  disconnect pauses and invalidates tickets. Unknown outcomes are inspected, not
+  disconnect invalidates tickets. Unknown outcomes are inspected, not
   blindly retried. Closing the app must not silently launch a replacement.
 - [ ] **Performance:** larger corrections/guard scans remain usable; atomic native
   transactions can briefly delay input. No promise of simultaneous writers.
@@ -97,7 +98,7 @@ ignores `deferred`/`conflict` cannot be expected to continue correctly.
 Record review observations on the relevant issue or pull request. These checks
 are not approval to publish a binary. Full Linux GUI validation remains deferred.
 
-## Automated verification recorded 2026-10-14
+## Historical v0.13 verification recorded 2026-10-14
 
 On Apple Silicon/macOS, with the source build and disposable generated-only profiles:
 

@@ -8,7 +8,7 @@ LibreSprite fork, not an official Windows LibreSprite release.
 The bridge uses a local Windows named pipe, **not TCP or a firewall exception**.
 Its protected ACL grants access only to the current Windows user; remote clients
 are rejected and another editor cannot replace an occupied pipe name. Editing
-still starts paused. Disconnect pauses the editor without closing it or losing
+is enabled on connection. Disconnecting leaves the editor open and preserves
 unsaved artwork. macOS/Linux keep their existing Unix-socket transport.
 
 ## Using a portable package
@@ -17,8 +17,8 @@ unsaved artwork. macOS/Linux keep their existing Unix-socket transport.
    `mcp/` beside `LibreSprite-AI.exe`; do not copy just the executable.
 2. Open `LibreSprite-AI.exe` for ordinary manual editing. This does **not** enable
    AI access. For AI editing, let the MCP client's `libresprite_launch` tool
-   launch a **new** bridge-enabled editor, then call `libresprite_connect` and
-   explicitly resume with `libresprite_set_paused`.
+   open a **new** window and connect in one step. Use `libresprite_connect`
+   for an existing available session.
 3. Run `start-mcp.cmd --setup` in a terminal for the client/artwork wizard,
    read-only prerequisites and optional confirmed JSON configuration install.
    See [setup for local MCP agents](setup.md) for client profiles, settings paths,
@@ -45,7 +45,7 @@ unsaved artwork. macOS/Linux keep their existing Unix-socket transport.
    `start-mcp.cmd` is a convenience stdio launcher; prefer the direct `node.exe`
    entry above for clients that don't execute `.cmd` files.
 4. Run `doctor.cmd` in a terminal for read-only diagnostics. `doctor.cmd --connect`
-   explicitly connects to a running bridge, then disconnects (which pauses it).
+   explicitly connects to a running bridge, then disconnects.
 
 Users do not need to install Node, a compiler or MSYS2, or run as administrator.
 **The Node runtime is bundled; an external AI/MCP client and model are still required.** The package is unsigned, so Windows
@@ -114,10 +114,10 @@ node scripts/test-windows-mcp.mjs
 ```
 
 The last command opens a NEW real editor with disposable artwork/settings, tests
-MCP launch/connection, pause, drawing, rendered PNG feedback, stale-revision
+one-call launch, immediate drawing, rendered PNG feedback, stale-revision
 conflicts, undo/redo, Unicode/spaced paths, save/reopen/overwrite protection,
 root/junction/device/alternate-stream isolation, PNG/GIF/APNG export and reconnect
-pause behavior, then terminates only that test-owned editor. Do not interrupt it
+editing, then terminates only that test-owned editor. Do not interrupt it
 with manual gestures. Native helper tests also check the pipe ACL, duplicate-name
 refusal, nonblocking backpressure and reconnect. Set `LIBRESPRITE_TEST_HEADLESS=1`
 for SDL dummy-driver CI checks; those do not certify visible GUI interaction.
@@ -136,7 +136,7 @@ For successful calls to **every advertised MCP tool**, against the standalone
 package rather than mocks, run:
 
 ```sh
-node scripts/test-windows-mcp.mjs 'build/packages/libresprite-ai-0.13.0-windows-x64' --all-tools
+node scripts/test-windows-mcp.mjs 'build/packages/libresprite-ai-0.14.0-windows-x64' --all-tools
 ```
 
 This also checks MCP PNG image content, writes per-tool coverage to

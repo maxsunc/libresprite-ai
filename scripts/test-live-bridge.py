@@ -121,16 +121,17 @@ def main():
                 if os.name != "nt":
                     assert endpoint.stat().st_mode & 0o777 == 0o600
                 status = client.request("status")
-                assert status["paused"] and status["pid"] == process.pid
-                assert status["bridgeVersion"] == "0.13.0" and "prepare_edit" in status["methods"]
-                assert status["connected"] and not status["pausedByUser"] and status["controlText"] == "AI: Paused | Resume"
+                assert status["connected"] and status["pid"] == process.pid
+                assert status["bridgeVersion"] == "0.14.0" and "prepare_edit" in status["methods"]
+                assert "set_paused" not in status["methods"]
+                assert not {"paused", "pausedByUser", "controlText"}.intersection(status)
+                assert not {"paused", "pausedByUser", "controlBounds"}.intersection(client.request("interaction_state"))
+                client.request("set_paused", {"paused": True}, expected_error="METHOD_NOT_FOUND")
                 client.request("no_such_method", expected_error="METHOD_NOT_FOUND")
                 client.socket.sendall(b"not-json\n")
                 malformed = json.loads(client.reader.readline())
                 assert malformed["id"] is None and malformed["error"]["code"] == -32700
                 assert client.request("list_documents")["documents"] == []
-                client.request("create", {"width": 16, "height": 16, "name": "Test"}, expected_error="PAUSED")
-                client.request("set_paused", {"paused": False})
                 if options.cooperative_only:
                     test_cooperative_edits(client, assets, SMOKE)
                     return
@@ -180,7 +181,7 @@ def main():
                 layer_id = document["layers"][0]["layerId"]
                 assert document["frameCount"] == 1 and document["width"] == 16
                 assert client.request("list_documents")["activeDocumentId"] == document_id
-                print("PASS: opt-in GUI session, private socket, pause, create, inspect.")
+                print("PASS: opt-in GUI session, private endpoint, immediate create, inspect.")
 
                 def current():
                     return client.request("inspect", {"documentId": document_id})
@@ -251,20 +252,18 @@ def main():
                 assert SMOKE.read_png(image_path)[2] == painted
                 client.request("undo", target(), expected_error="INACTIVE_DOCUMENT")
                 client.request("inspect", {"documentId": 2147483647}, expected_error="DOCUMENT_NOT_FOUND")
-                client.request("set_paused", {"sessionId": "old-process", "paused": False}, expected_error="SESSION_MISMATCH")
+                client.request("create", {"sessionId": "old-process", "width": 16, "height": 16}, expected_error="SESSION_MISMATCH")
                 print("PASS: atomic native save/reopen, no accidental overwrite, root/symlink isolation, explicit IDs.")
 
                 client.close()
                 client = Client(endpoint)
-                assert client.request("status")["paused"]
-                client.request("create", {"width": 16, "height": 16, "name": "No"}, expected_error="PAUSED")
+                assert client.request("status")["sessionId"] == status["sessionId"]
+                assert "paused" not in client.request("list_documents")
                 # Same session, same known ID: replay is safe even after reconnect.
                 assert client.request("set_pixels", params, request_id=request_id) == edited
-                client.request("set_paused", {"paused": True})
                 assert current()["documentId"] == document_id
-                print("PASS: disconnect pauses editing, reconnect/reads work, retained replay does not reapply edits.")
-                client.request("set_paused", {"paused": False})
                 test_layers_frames_drawing(client, assets, SMOKE)
+                print("PASS: reconnect supports immediate edits and retained replay does not reapply edits.")
                 test_assets_previews_exports(client, assets, SMOKE)
                 test_palettes_tags_animation(client, assets, SMOKE)
                 test_cels_and_selection(client, assets, SMOKE)

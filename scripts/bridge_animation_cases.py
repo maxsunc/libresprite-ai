@@ -302,9 +302,6 @@ def test_animation_workflows(client, assets, smoke):
     for method, params in guarded.items():
         mutate(method, {**params, "expectedRevision": current()["revision"] + 100}, "STALE_REVISION")
         mutate(method, {**params, "sessionId": "other-editor"}, "SESSION_MISMATCH")
-    client.request("set_paused", {"paused": True})
-    for method, params in guarded.items(): mutate(method, params, "PAUSED")
-    client.request("set_paused", {"paused": False})
     inactive_id = document_id
     inactive_revision = current()["revision"]
     new = client.request("create", {"width": 8, "height": 8, "name": "Inactive guard"})
@@ -379,7 +376,7 @@ def test_animation_workflows(client, assets, smoke):
         reopened = client.request("open", {"path": f"animation-workflows/reordered-{filename}"})
         document_id, base = reopened["documentId"], reopened["layers"][0]["layerId"]
         assert images() == list(reversed(before))
-    print("PASS: pause/session/revision/inactive/locked/linked guards, RGBA/indexed/grayscale raw cel/user-data preservation, background/range workflows, palette refusal and save/reopen.")
+    print("PASS: session/revision/inactive/locked/linked guards, RGBA/indexed/grayscale raw cel/user-data preservation, background/range workflows, palette refusal and save/reopen.")
 
     # Frame and preallocation limits without huge images or partial insertion.
     fixture(directory / "256.ase", count=256)

@@ -68,22 +68,12 @@ async function preview(documentId) {
 try {
   client = await connectMcp();
   toolCatalog = (await client.listTools()).tools.map((tool) => tool.name);
-  pid = (await call("launch")).pid;
+  assert.ok(!toolCatalog.includes("libresprite_set_paused"));
+  const launched = await call("launch");
+  pid = launched.pid;
   assert.ok(Number.isInteger(pid) && pid > 0);
-  let status, lastConnectionError;
-  const deadline = Date.now() + 30_000;
-  while (Date.now() < deadline) {
-    const response = await client.callTool({ name: "libresprite_connect", arguments: {} });
-    if (!response.isError) { status = JSON.parse(response.content[0].text); break; }
-    lastConnectionError = response;
-    await delay(100);
-  }
-  assert.ok(status, `Editor pipe did not become ready within 30 seconds: ${JSON.stringify(lastConnectionError)}`);
-  success("connect");
-  assert.equal(status.pid, pid);
-  assert.equal(status.paused, true);
-  await call("create", { width: 16, height: 16 }, "PAUSED");
-  await call("set_paused", { paused: false });
+  assert.equal(launched.connected, true);
+  assert.ok(launched.sessionId);
   await testSpriteWorkflow(call);
   const document = await call("create", { width: 16, height: 16, name: "Windows test" });
   const documentId = document.documentId, layerId = document.layers[0].layerId;
@@ -134,17 +124,17 @@ try {
   process.kill(pid, 0); // MCP EOF leaves the editor (and any unsaved work) alive.
   await delay(150);
   client = await connectMcp();
-  status = await call("connect");
+  const status = await call("connect");
   assert.equal(status.pid, pid);
-  assert.equal(status.paused, true, "Disconnect must pause the editor before reconnect");
-  await call("create", { width: 16, height: 16 }, "PAUSED");
+  assert.equal(status.sessionId, launched.sessionId);
+  assert.equal((await call("create", { width: 16, height: 16 })).width, 16);
   if (allTools) {
     const missing = toolCatalog.filter((name) => !successes[name.replace("libresprite_", "")]);
     assert.deepEqual(missing, [], "Every advertised tool needs a successful real-editor call");
     console.log(`PASS: ${toolCatalog.length}/${toolCatalog.length} advertised MCP tools; artifacts: ${artifacts}`);
   }
   completed = true;
-  console.log("PASS: native Windows MCP launch/pipe, paused editing, PNG feedback, draw/undo/redo, Unicode/spaced paths, atomic save/overwrite, root/junction/device/stream guards, PNG/GIF/APNG export, reopen and disconnect safety.");
+  console.log("PASS: native Windows MCP launch/pipe, immediate editing and reconnect, PNG feedback, draw/undo/redo, Unicode/spaced paths, atomic save/overwrite, root/junction/device/stream guards, PNG/GIF/APNG export, reopen and disconnect safety.");
 } finally {
   if (allTools) {
     const { writeFile } = await import("node:fs/promises");

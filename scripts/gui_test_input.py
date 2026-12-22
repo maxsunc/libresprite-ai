@@ -73,9 +73,6 @@ class NativeInput:
         view = state['view']; origin = view['canvasOrigin']; step = view['pixelStep']
         return self.screen_point(state, origin['x'] + (x+.5)*step['x'], origin['y'] + (y+.5)*step['y'])
 
-    def control_point(self, state):
-        b = state['controlBounds']; return self.screen_point(state, b['x']+b['width']/2, b['y']+b['height']/2)
-
     def mouse(self, kind, point, button):
         if kind in (1, 3, 25):
             self.mouse(5, point, 0)  # Native UI hit-testing is driven by motion.

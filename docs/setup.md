@@ -142,18 +142,21 @@ changes, app installation, or client auto-restart are involved.
 ## 3. Verify and make the first sprite
 
 Reload/restart **only the client you just configured, when safe**. Check its MCP
-status for `libresprite` and **74 default tools**. Pi: `/reload`, then `/mcp`; OpenCode V2:
+status for `libresprite` and **73 default tools**. Pi: `/reload`, then `/mcp`; OpenCode V2:
 `/mcps`. Other clients have their own approval/status UI. Seeing tools proves the
 server connection, not image support or the native editor workflow.
 
 Give any agent this prompt:
 
-> Use LibreSprite MCP. If this editor is already owned by another agent, stop
-> rather than connecting to it. Otherwise connect to an available bridge-enabled
-> editor, or launch a new one and wait for its window. I authorize explicitly
-> resuming agent editing. Create a new 16×16 slime sprite, render its PNG preview,
-> and save it with a unique `.ase` filename inside the configured artwork folder.
-> Preserve existing artwork and respect the editor's Pause button.
+> Use LibreSprite MCP. Launch LibreSprite, create a new 16×16 slime sprite,
+> render its PNG preview, and save it with a unique `.ase` filename inside the
+> configured artwork folder. Preserve existing artwork.
+
+With the v0.14 source build, “Launch LibreSprite” is enough to open a new window
+and connect. The agent calls `libresprite_launch` once and can edit immediately.
+For an existing available bridge use `libresprite_connect`. The v0.13 downloads
+still require a separate connection and explicit resume. Use the instructions
+bundled with your version. Your MCP client's own tool approvals still apply.
 
 The server advertises agent-neutral onboarding instructions during MCP initialize.
 Clients supporting MCP resources can also read:
@@ -169,8 +172,8 @@ use static guides and supplied image evidence without owning the editor.
 Do not run `doctor --connect` on someone else's session.
 
 A normal manually opened window has no bridge and cannot be attached retroactively.
-Editing starts paused; a pause made in the editor can only be released there.
-Never auto-resume or replay an uncertain mutation. See [live-bridge.md](live-bridge.md).
+After a timeout or disconnect, reconnect and inspect before editing again.
+Never replay an uncertain mutation. See [live-bridge.md](live-bridge.md).
 
 ## 4. Optional shared skills
 

@@ -1,12 +1,12 @@
 # Cooperative editing
 
-This is the editing behavior in the v0.13.0 source alpha. Older review packages
+This is the editing behavior in the v0.14.0 source alpha. Older review packages
 may not include it.
 
 ## What changes
 
 - Ordinary drawing, selection/cel dragging, unfinished transforms, playback and
-  modal dialogs do **not** automatically pause the bridge or cancel an agent task.
+  modal dialogs temporarily block unsafe requests.
   Native guards still prevent reading unfinished artwork or writing into it.
 - MCP briefly waits after a native `BUSY` response **only when** the native guard
   explicitly says `notStarted:true`. It checks readiness every ~100 ms for up to
@@ -26,30 +26,30 @@ may not include it.
   view-disrupting requests retain the stricter no-capture/no-pan guard.
   Create/open additionally defer immediately on `BUSY`, without auto-reissuing:
   they have no expected document/site snapshot to protect a later focus change.
-- **AI Pause** remains the deliberate way to reserve exclusive manual control.
-  The local button cannot be overridden by remote resume; disconnect still pauses.
+- The status bar shows whether an agent is connected. Editing is enabled on
+  connection. Disconnecting clears prepared edits and leaves the editor open.
 
 This is serialized cooperation, **not simultaneous writers**. Native transactions
 run between UI events. Large atomic corrections/guard scans can briefly delay input.
 
 ## Tools and result handling
 
-The current server has **74 default tools** including [sprite workflow helpers](sprite-workflow.md). Existing editors keep their loaded
+The current server has **73 default tools** including [sprite workflow helpers](sprite-workflow.md). Existing editors keep their loaded
 bridge; rebuild and launch a new editor with the matching server.
 
 `libresprite_interaction_state({documentId?, allowPanning?})` is a lightweight,
-read-only query available even during unfinished gestures and while paused.
+read-only query available even during unfinished gestures.
 `allowPanning` defaults to true; false checks the stricter readiness required by
 view-disrupting requests. The response contains:
 
 - `ready`, `reason` (`BUSY`, unavailable document, or null), `viewOnlyPanning`;
-- `paused`, `pausedByUser`, `activeDocumentId`, `sessionId`;
+- `activeDocumentId`, `sessionId`;
 - active-editor `view` scroll/zoom/canvas origin/pixel step/editor/window bounds
-  and `controlBounds` in native logical UI coordinates (not OS screen coordinates).
+  in native logical UI coordinates (not OS screen coordinates).
 
 It does not inspect partial pixels or acquire a writer. Readiness is transient:
 every real request must still pass its normal guards. `ready:true` does not mean
-unpaused, active target, or valid revision. The geometry is read-only telemetry,
+the target is active or the revision is valid. The geometry is read-only telemetry,
 not permission for an agent to synthesize input.
 
 | Result | Agent action |
@@ -59,7 +59,6 @@ not permission for an agent to synthesize input.
 | `status:"applied", applied:true` | Guarded attempt completed. Use counts; a no-op creates no Undo step. |
 | `status:"deferred", applied:false` | User still interacting. Wait or do independent safe work, then inspect/reconsider. No native queued operation. |
 | `status:"conflict", applied:false` | Preserve user work. Inspect dependencies and replan. Do not substitute a newer revision or silently switch documents. |
-| `PAUSED` / `USER_PAUSED` error | Stop agent edits. Do not automatically resume. Local pause requires the person's Resume button. |
 | Timeout/disconnect/invalid response | Outcome may be unknown. Never automatically repeat a mutation; reconnect and inspect. |
 
 Direct strict-revision/navigation operations turn proven pre-execution
@@ -143,7 +142,7 @@ wire-request and correction limits also apply. Tokens expire after 5 minutes,
 belong to one document/connection, and are invalidated on disconnect. Native
 requests still require the current editor session. Tokens are opaque single-use
 capabilities, not document IDs or permission to replay after an uncertain outcome.
-An attempted validation/conflict consumes its token. Busy/pause/inactive checks
+An attempted validation/conflict consumes its token. Busy/inactive checks
 before validation do not; completed/expired tickets may be reclaimed on preparation.
 
 Successful corrections use one native Undo transaction separate from the user's

@@ -173,11 +173,6 @@ def test_animation_correction(client, assets, smoke):
     edit("edit_pixels", {"edits": [batch["edits"][1]]}, "LAYER_LOCKED")
     edit("translate_regions", {"edits": [valid_region]}, "LAYER_LOCKED")
     edit("undo")
-    for method, params in (("edit_pixels", batch), ("translate_regions", region_batch)):
-        client.request("set_paused", {"paused": True})
-        edit(method, params, "PAUSED")
-        edit(method, {**params, "dryRun": True}, "PAUSED")
-        client.request("set_paused", {"paused": False})
     print("PASS: multi-layer/frame pixel batches and heterogeneous sparse-region moves/copies, exact independent pixels, dry runs/no-ops/redo, one-step repeated Undo/Redo and full validation/guard/focus/mask preservation.")
 
     # Fixtures include cropped off-canvas pixels, opacity and cel user data.

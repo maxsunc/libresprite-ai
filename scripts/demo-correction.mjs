@@ -1,5 +1,5 @@
 // Atomic animation correction review over real MCP. GPL-2.0-only.
-// Launches only a NEW editor with generated artwork; disconnect leaves it paused.
+// Launches only a NEW editor with generated artwork; disconnect leaves it open.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -57,17 +57,7 @@ try {
   transport.stderr?.pipe(process.stderr);
   assert.ok((await client.listTools()).tools.some((tool) => tool.name === "libresprite_translate_regions"));
   const launched = await request("launch");
-  const deadline = Date.now() + 20_000;
-  let status;
-  while (true) {
-    try { status = await request("connect"); break; }
-    catch (error) {
-      if (Date.now() >= deadline) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-  }
-  assert.ok(status.methods.includes("translate_regions"));
-  await request("set_paused", { paused: false });
+  assert.ok(launched.methods.includes("translate_regions"));
   const document = await request("create", { width: 32, height: 24, name: "Animation correction — generated arrow" });
   documentId = document.documentId;
   const base = document.layers[0].layerId;
@@ -154,15 +144,14 @@ try {
   assert.equal((await request("render_layer", { documentId, layerId: hidden, frame: 1, includeHidden: true }, "hidden-after")).pngBase64, beforeHidden.pngBase64);
   assert.equal((await request("render_selection", { documentId, frame: 1, mode: "mask" }, "mask-after")).pngBase64, beforeMask.pngBase64);
   await edit("save", { path: "correction-arrow-after.ase" });
-  await request("set_paused", { paused: true });
   const after = await request("inspect", { documentId });
   unchangedMetadata(baseline, after);
   assert.equal(after.layers.find((layer) => layer.layerId === hidden).visible, false);
   const review = { ...launched, ...(packagedMcp ? { packagedMcp: path.resolve(packagedMcp) } : {}),
-    socketPath, assetRoot: assets, documentId, revision: after.revision, base, group, moving, hidden, tagId, paused: true, correctionUndoSteps: 2 };
+    socketPath, assetRoot: assets, documentId, revision: after.revision, base, group, moving, hidden, tagId, correctionUndoSteps: 2 };
   await writeFile(path.join(directory, "review.json"), JSON.stringify(review, null, 2) + "\n");
   console.log(JSON.stringify(review, null, 2));
-  console.log("PASS: real-MCP pixel/region dry runs, atomic apply and Undo/Redo, exact previews and preserved mask/focus/metadata. Generated editor is paused and left open. See docs/testing-v0.11.md.");
+  console.log("PASS: real-MCP pixel/region dry runs, atomic apply and Undo/Redo, exact previews and preserved mask/focus/metadata. Generated editor is left open. See docs/testing-v0.11.md.");
 } finally {
   await client.close();
 }

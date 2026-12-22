@@ -33,7 +33,6 @@ class RegionCase:
 
     def close(self):
         ours = [d["documentId"] for d in self.client.request("list_documents")["documents"] if d["documentId"] not in self.original_ids]
-        self.client.request("set_paused", {"paused": False})
         for identity in reversed(ours):
             self.document_id = identity
             state = self.current()
@@ -82,7 +81,6 @@ def test_pixel_reads(client, assets, smoke):
         case.edit("save", path=f"raw-saved-{mode}-{linked}-{background}.ase")
         before = case.current(); assert before["canRedo"]
         saved_bytes = (assets / f"raw-saved-{mode}-{linked}-{background}.ase").read_bytes()
-        client.request("set_paused", {"paused": True})
         for frame in range(3):
             payload = next(v for k, v in original[frame][1] if k == 0x2005)
             stride = mode // 8
@@ -104,12 +102,9 @@ def test_pixel_reads(client, assets, smoke):
         for params, code in (({"width": 1024, "height": 17}, "LIMIT_EXCEEDED"), ({"width": 0}, "INVALID_PARAMS"), ({"frame": 3}, "INVALID_PARAMS"), ({"layerId": 2147483647}, "LAYER_NOT_FOUND"), ({"encoding": "bad"}, "INVALID_PARAMS"), ({"sessionId": "bad"}, "SESSION_MISMATCH")):
             client.request("read_pixels", {"documentId": case.document_id, "layerId": case.layer, "frame": 0, "x": 0, "y": 0, "width": 1, "height": 1, **params}, expected_error=code)
         assert case.current() == before and saved_bytes == (assets / f"raw-saved-{mode}-{linked}-{background}.ase").read_bytes()
-        client.request("set_paused", {"paused": False})
         other = client.request("create", {"width": 1, "height": 1, "name": "Inactive raw read"})
-        client.request("set_paused", {"paused": True})
         assert case.read(x=-1, y=2, width=3, height=2)["revision"] == before["revision"]
         assert client.request("list_documents")["activeDocumentId"] == other["documentId"]
-        client.request("set_paused", {"paused": False})
     case.use(client.request("create", {"width": 1, "height": 1, "name": "Nonzero transparent", "colorMode": "indexed"}))
     group = case.edit("create_layer", name="Group", type="group")["createdLayerId"]
     client.request("read_pixels", {"documentId": case.document_id, "layerId": group, "frame": 0, "x": 0, "y": 0, "width": 1, "height": 1}, expected_error="UNSUPPORTED_LAYER")
@@ -118,7 +113,7 @@ def test_pixel_reads(client, assets, smoke):
     case.use(client.request("open", {"path": name}))
     assert case.read(x=-2, y=2, width=4, height=1)["rows"] == [[7, 1, 2, 0]]
     case.close()
-    print("PASS: exact raw RGBA/indexed/grayscale values and runs, invisible payloads/off-canvas/padding, palettes/opacity, hidden/locked/linked/background/missing cels, paused/inactive reads and unchanged save/redo/mask/focus with bounds/validation guards.")
+    print("PASS: exact raw RGBA/indexed/grayscale values and runs, invisible payloads/off-canvas/padding, palettes/opacity, hidden/locked/linked/background/missing cels, inactive reads and unchanged save/redo/mask/focus with bounds/validation guards.")
 
 
 def test_pixel_masks(client, assets, smoke):
@@ -140,7 +135,6 @@ def test_pixel_masks(client, assets, smoke):
         return client.request("extract_mask", {"documentId": case.document_id, "layerId": case.layer, "frame": 0,
             "x": 0, "y": 0, "width": 8, "height": 8, **params}, expected_error=error)
 
-    client.request("set_paused", {"paused": True})
     result = extract()
     expected = "".join("1" if (i % 8, i // 8) in ((1, 1), (2, 2), (3, 3), (6, 6)) else "0" for i in range(64))
     assert result["mask"]["bits"] == expected and result["selectedPixels"] == 4
@@ -157,13 +151,10 @@ def test_pixel_masks(client, assets, smoke):
     for params, code in (({"x": 7, "width": 2}, "OUTSIDE_CANVAS"), ({"seed": {"x": 7, "y": 7}, "width": 4}, "INVALID_PARAMS"), ({"connectivity": 8}, "INVALID_PARAMS"), ({"criterion": "value"}, "INVALID_PARAMS"), ({"criterion": "value", "value": 0, "minAlpha": 1}, "INVALID_PARAMS"), ({"value": 0}, "INVALID_PARAMS"), ({"criterion": "value", "value": 4294967296}, "INVALID_PARAMS"), ({"preview": "yes"}, "INVALID_PARAMS"), ({"sessionId": "bad"}, "SESSION_MISMATCH")):
         extract(error=code, **params)
     assert case.current() == before and (assets / "mask-before.ase").read_bytes() == stored
-    client.request("set_paused", {"paused": False})
     other = client.request("create", {"width": 1024, "height": 1024, "name": "Mask limits"})
-    client.request("set_paused", {"paused": True})
     assert extract()["mask"] == result["mask"] and case.current()["revision"] == before["revision"]
     assert client.request("list_documents")["activeDocumentId"] == other["documentId"]
     client.request("extract_mask", {"documentId": other["documentId"], "layerId": other["layers"][0]["layerId"], "frame": 0, "x": 0, "y": 0, "width": 1024, "height": 257}, expected_error="LIMIT_EXCEEDED")
-    client.request("set_paused", {"paused": False})
     for mode, background in ((8, False), (8, True), (16, False), (32, False)):
         name = f"mask-raw-{mode}-{background}.ase"
         fixture(assets / name, mode=mode, background=background, linked=True)
@@ -171,7 +162,6 @@ def test_pixel_masks(client, assets, smoke):
             # This fixture is linked, so only its owner needs the payload replacement.
             replace_payload(assets / name, bytes((11, 22, 33, 0)))
         case.use(client.request("open", {"path": name}))
-        client.request("set_paused", {"paused": True})
         result = extract(x=0, y=2, width=2, height=2, frame=1)
         assert result["mask"]["bits"] == ("1111" if background else "1011")
         if mode == 8:
@@ -182,9 +172,8 @@ def test_pixel_masks(client, assets, smoke):
             assert extract(x=0, y=2, width=2, height=2, minAlpha=129)["mask"]["bits"] == "0011"
         if mode == 32:
             assert extract(criterion="value", value=int.from_bytes(bytes((11, 22, 33, 0)), "little"))["selectedPixels"] == 1
-        client.request("set_paused", {"paused": False})
     case.close()
-    print("PASS: raw alpha/value bitmap masks and exact PNGs/counts/bounds, seeded 4/8 components/empty seeds, missing/hidden/locked/linked/background/indexed/grayscale cels, JSON-only previews, paused/inactive reads and selection/save/redo/focus/resource preservation.")
+    print("PASS: raw alpha/value bitmap masks and exact PNGs/counts/bounds, seeded 4/8 components/empty seeds, missing/hidden/locked/linked/background/indexed/grayscale cels, JSON-only previews, inactive reads and selection/save/redo/focus/resource preservation.")
 
 
 def normal_blend(backdrop, source, mode):
@@ -287,9 +276,6 @@ def test_region_stamps(client, assets, smoke):
         case.edit("undo"); case.edit("undo")
         case.edit("update_layer", layerId=destination, editable=False)
         stamp(valid, "LAYER_LOCKED"); case.edit("undo")
-        client.request("set_paused", {"paused": True})
-        stamp(valid, "PAUSED"); stamp({**valid, "dryRun": True}, "PAUSED")
-        client.request("set_paused", {"paused": False})
         other = client.request("create", {"width": 1, "height": 1, "name": "Inactive stamp"})
         stamp(valid, "INACTIVE_DOCUMENT")
     print("PASS: atomic raw RGBA/indexed/grayscale stamps, original-source self-overlap/order, exact replace/nontransparent/masked/native-blend pixels/counts/bounds, single-step repeated Undo/Redo, metadata/off-canvas/mask/focus/redo preservation and mutation guards.")

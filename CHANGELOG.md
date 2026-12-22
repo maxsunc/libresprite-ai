@@ -1,5 +1,14 @@
 # Development milestones
 
+## 0.14.0 — One-call editor launch (unreleased)
+
+- `libresprite_launch` opens a visible editor, waits for the bridge and returns
+  the connected session. Use `libresprite_connect` for an existing session.
+- Editing is enabled on connection and reconnection. A read-only status label
+  replaces the Pause/Resume button. Removed `libresprite_set_paused`, native
+  `set_paused` and the pause/control fields. Refresh client tool lists and
+  rebuild both editor and server together. There are 73 default tools.
+
 ## Test builds
 
 - Portable Apple Silicon and Windows x64 ZIPs include the editor, MCP server,
